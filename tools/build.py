@@ -39,6 +39,12 @@ EXCLUDE_WORDS = [
     "세제", "교체", "리필", "윈봇", "창문", "스틱", "핸디",
 ]
 KST = timezone(timedelta(hours=9))
+BADGE_LABELS = {
+    "review": "모델 리뷰",
+    "spec": "제조사 사양",
+    "community": "커뮤니티 반복",
+    "single": "한 사용자 사례",
+}
 
 
 def e(text):
@@ -236,7 +242,8 @@ def table(headers, rows, caption):
     body = ""
     for row in rows:
         cells = "".join(
-            (f'<th scope="row">{c}</th>' if i == 0 else f"<td>{c}</td>")
+            (f'<th scope="row">{c}</th>' if i == 0
+             else f'<td data-label="{e(headers[i])}">{c}</td>')
             for i, c in enumerate(row)
         )
         body += f"<tr>{cells}</tr>\n"
@@ -354,43 +361,103 @@ class Site:
             f'<p class="lead">{e(lead)}</p>\n'
         )
 
+    # ───────────── 공통 조각 ─────────────
+
+    def badge(self, b):
+        """근거 배지: [모델 리뷰] / [제조사 사양] / [커뮤니티 반복] / [한 사용자 사례]"""
+        kind = b["type"]
+        label = BADGE_LABELS[kind]
+        text = f' <span class="src">{e(b["text"])}</span>' if b.get("text") else ""
+        return f'<span class="evi"><span class="badge b-{kind}">{label}</span>{text}</span>'
+
+    def rating_html(self, r):
+        if not r:
+            return ('<div class="rating none"><p><strong>별점 분포 미집계</strong> '
+                    '이 브랜드는 별점 분포를 집계하지 못했습니다. 아래는 사용기·보도 기준입니다.</p></div>')
+        segs, total = "", 0
+        for label, pct in r["dist"]:
+            cls = "s5" if label == "5점" else ("s4" if label == "4점" else "slow")
+            segs += f'<span class="{cls}" style="width:{pct}%"></span>'
+            total += pct
+        if total < 100:
+            segs += f'<span class="sx" style="width:{100 - total}%"></span>'
+        aria = ", ".join(f"{l} {p}%" for l, p in r["dist"])
+        nums = "".join(f"<li>{e(l)} <b>{p}%</b></li>" for l, p in r["dist"])
+        return (
+            f'<div class="rating"><p class="rating-head"><strong>{e(r["model"])}</strong> '
+            f'{e(r["source"])}</p>'
+            f'<div class="bar" role="img" aria-label="{e(aria)}">{segs}</div>'
+            f'<ul class="nums">{nums}<li class="low">{e(r["low"]["label"])} <b>{r["low"]["pct"]}%</b></li></ul>'
+            f'<p class="note">{e(r["sample"])} · {e(r["period"])}</p>'
+            f'<p class="sample">{e(r["note"])}</p></div>'
+        )
+
+    def rating_short(self, r):
+        if not r:
+            return "미집계", "미집계"
+        five = dict(r["dist"]).get("5점")
+        return (f'5점 {five}% · {e(r["model"])} ({e(r["sample_short"])})',
+                f'{e(r["low"]["label"])} <b>{r["low"]["pct"]}%</b>')
+
+    def section(self, hid, title, inner, intro=""):
+        p = f'<p class="sec-intro">{e(intro)}</p>' if intro else ""
+        return f'<section aria-labelledby="{hid}"><h2 id="{hid}">{e(title)}</h2>{p}{inner}</section>'
+
+    def evi_list(self, items):
+        lis = "".join(f'<li>{self.badge(i["badge"])}<span>{e(i["text"])}</span></li>' for i in items)
+        return f'<ul class="evi-list">{lis}</ul>'
+
+    def dont_buy(self, items):
+        lis = "".join(
+            f'<li><strong>{e(i["who"])}</strong><span>{e(i["why"])}</span></li>' for i in items)
+        return f'<ul class="callouts">{lis}</ul>'
+
     # ───────────── 페이지별 빌드 ─────────────
 
     def build_home(self):
         c = load_json(CONTENT / "home.json")
+        names = {b["slug"]: b["name"] for b in self.brands}
         body = self.header(c["h1"], c["lead"])
-        body += '<section aria-labelledby="sum-h"><h2 id="sum-h">3줄 요약</h2><ol class="summary">'
-        body += "".join(f"<li>{e(s)}</li>" for s in c["summary"]) + "</ol></section>"
+        body += self.section("sum-h", "3줄 요약",
+                             '<ol class="summary">' + "".join(f"<li>{e(s)}</li>" for s in c["summary"]) + "</ol>")
 
-        body += '<section aria-labelledby="types-h"><h2 id="types-h">단점 유형 6가지</h2>'
-        body += f'<p>{e(c["types_intro"])}</p><div class="cards">'
-        for t in c["types"]:
-            body += (
-                f'<article class="card"><h3>{e(t["title"])}</h3><p>{e(t["text"])}</p>'
-                f'<p class="card-meta"><strong>주로 해당되는 집</strong> {e(t["who"])}</p>'
-                f'<a href="checklist.html#{e(t["anchor"])}">체크리스트에서 확인하기</a></article>'
+        cards = ""
+        for i, t in enumerate(c["top5"], 1):
+            cards += (
+                f'<li class="top"><p class="tags"><span class="rank">{i}</span>'
+                f'<a class="tag" href="brands/{e(t["brand"])}.html">{e(names[t["brand"]])}</a>'
+                f'<span class="tag model">{e(t["model"])}</span></p>'
+                f'<h3>{e(t["title"])}</h3><p>{e(t["context"])}</p>'
+                f'<p class="evi-row">{self.badge(t["badge"])}</p></li>'
             )
-        body += "</div></section>"
+        body += self.section("top-h", "1~3점 리뷰에서 가장 많이 반복되는 불만 TOP 5",
+                             f'<ol class="tops">{cards}</ol>', c["top5_intro"])
 
         rows = []
         for b in self.brands:
-            rows.append([
-                f'<a href="brands/{b["slug"]}.html">{e(b["name"])}</a>',
-                e(b["summary_complaints"]), e(b["strength"]), e(b["avoid_short"]),
-            ])
-        body += '<section aria-labelledby="brand-h"><h2 id="brand-h">브랜드별 요약</h2>'
-        body += f'<p>{e(c["brand_intro"])}</p>'
-        body += table(["브랜드", "반복 언급되는 불만 유형", "강점", "이런 집은 신중히"], rows,
-                      "브랜드별 불만 유형 요약")
-        body += "</section>"
+            dist, low = self.rating_short(b.get("rating"))
+            rows.append([f'<a href="brands/{b["slug"]}.html">{e(b["name"])}</a>',
+                         e(b["rep"]), dist, low])
+        body += self.section("cmp-h", "브랜드 5개 비교",
+                             table(["브랜드", "대표 불만", "별점 분포", "1~3점 비율"], rows, "브랜드별 대표 불만과 별점"),
+                             c["compare_intro"])
 
-        body += '<section aria-labelledby="next-h"><h2 id="next-h">다음 단계</h2><div class="cards two">'
-        for n in c["next"]:
-            body += (
-                f'<article class="card"><h3><a href="{e(n["href"])}">{e(n["title"])}</a></h3>'
-                f'<p>{e(n["text"])}</p></article>'
-            )
-        body += "</div></section>"
+        a = c["as_stats"]
+        rows = [[e(r["brand"]), e(r["count"]), e(r["neg"]), e(r["note"])] for r in a["rows"]]
+        body += self.section("as-h", "AS는 브랜드별로 이렇게 갈린다",
+                             table(["브랜드", "분석 글 수", "부정 비율", "부정 글의 중심"], rows, "브랜드별 AS 관련 여론")
+                             + f'<p class="note">{e(a["source"])}</p>', a["intro"])
+
+        body += self.section("no-h", "이럴 땐 사지 마세요", self.dont_buy(c["dont_buy"]))
+
+        links = "".join(
+            f'<li><a href="brands/{b["slug"]}.html"><strong>{e(b["name"])}</strong>'
+            f'<span>{e(b["tagline_short"])}</span></a></li>' for b in self.brands)
+        links += ('<li><a href="checklist.html"><strong>체크리스트 12문항</strong>'
+                  '<span>놓치면 실제로 생긴 불만과 함께</span></a></li>'
+                  '<li><a href="alternatives.html"><strong>피해야 할 조합</strong>'
+                  '<span>우리 집 조건별로 정리</span></a></li>')
+        body += self.section("br-h", "브랜드별 리포트", f'<ul class="links">{links}</ul>')
 
         picks = [self.products[b["slug"]]["items"][0] for b in self.brands
                  if self.products[b["slug"]]["items"]]
@@ -399,128 +466,96 @@ class Site:
         dates = sorted({self.products[b["slug"]]["date"] for b in self.brands})
         body += product_block(c["products_heading"], c["products_intro"], picks, "",
                               dates[0], source)
-
         ld = [{
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            "name": self.cfg["name"],
-            "url": self.base,
-            "inLanguage": "ko",
+            "@context": "https://schema.org", "@type": "WebSite",
+            "name": self.cfg["name"], "url": self.base, "inLanguage": "ko",
             "description": c["description"],
         }]
-        self.write_page("index.html", c["title"], c["description"], body, ld,
-                        og_type="website")
+        self.write_page("index.html", c["title"], c["description"], body, ld, og_type="website")
 
     def build_brand(self, b):
         slug = b["slug"]
         path = f"brands/{slug}.html"
         root = "../"
-        body = f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › 브랜드 › {e(b["name"])}</nav>'
-        body += self.header(b["h1"], b["intro"])
-        body += f'<p class="strength"><strong>강점 한 줄</strong> {e(b["strength"])}</p>'
+        body = f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › {e(b["name"])}</nav>'
+        body += self.header(b["h1"], b["tagline"])
+        body += self.rating_html(b.get("rating"))
 
-        body += '<section aria-labelledby="c-h"><h2 id="c-h">반복 언급되는 불만 유형</h2>'
-        body += ('<p class="note">아래는 커뮤니티·언론에서 반복 언급된 유형을 정리한 것으로, '
-                 '모든 제품·모든 가정에서 발생한다는 뜻은 아닙니다.</p>')
-        for i, c in enumerate(b["complaints"], 1):
-            body += (
-                f'<article class="complaint"><h3>{i}. {e(c["title"])}</h3><dl>'
-                f'<dt>불만</dt><dd>{e(c["complaint"])}</dd>'
-                f'<dt>원인</dt><dd>{e(c["cause"])}</dd>'
-                f'<dt>우리 집에서 확인법</dt><dd>{e(c["check"])}</dd>'
-                f'<dt>줄이는 설정</dt><dd>{e(c["setting"])}</dd>'
-                f'</dl></article>'
+        cards = ""
+        for i, c in enumerate(b["top3"], 1):
+            cards += (
+                f'<li class="top"><p class="tags"><span class="rank">{i}</span>'
+                f'<span class="tag model">{e(c["model"])}</span></p>'
+                f'<h3>{e(c["title"])}</h3><p>{e(c["context"])}</p>'
+                f'<p class="evi-row">{self.badge(c["badge"])}</p>'
+                f'<p class="mycheck"><strong>우리 집 체크</strong> {e(c["check"])}</p></li>'
             )
-        body += "</section>"
-
-        body += '<section aria-labelledby="a-h"><h2 id="a-h">이런 집은 피하세요</h2>'
-        body += ul(b["avoid"]) + "</section>"
-
-        body += '<section aria-labelledby="p-h"><h2 id="p-h">대안 포지션</h2>'
-        body += f'<p>{e(b["position"])}</p>'
-        body += f'<p><a href="{root}alternatives.html">상황별 대안 매트릭스 보기</a></p></section>'
+        body += self.section("top-h", "실제 1~3점대 불만 TOP 3", f'<ol class="tops">{cards}</ol>',
+                             b["top3_intro"])
 
         rows = []
         for m in b["models"]:
             price = self.seed_price(slug, m["model"])
-            rows.append([
-                e(f'{b["name"]} {m["model"]}'),
-                won(price) if price else "확인 필요",
-                e(m["note"]), e(m["check"]),
-            ])
-        snap_date = self.snapshot["snapshot_date"]
-        body += '<section aria-labelledby="m-h"><h2 id="m-h">모델 요약</h2>'
-        body += table(["모델", f"쿠팡 조회가 ({snap_date})", "성격", "구매 전 확인할 점"], rows,
-                      f'{b["name"]} 모델 요약')
-        body += ('<p class="note">스펙·수치는 모두 제조사 표기 기준이며, 이 사이트가 직접 측정한 값이 아닙니다. '
-                 '가격은 표기된 날짜의 조회가로, 현재 가격과 다를 수 있습니다.</p></section>')
+            rows.append([e(m["model"]), won(price) if price else "—", e(m["said"]), e(m["check"])])
+        body += self.section(
+            "m-h", "모델별 정리",
+            table(["모델", f'조회가({self.snapshot["snapshot_date"]})', "1~3점·사용기에서 나온 말", "사기 전 확인"],
+                  rows, f'{b["name"]} 모델별 정리')
+            + '<p class="note">조회가는 표기 날짜 기준이며 변동됩니다. 크기·성능 수치는 제조사 표기입니다.</p>')
+
+        if b.get("more"):
+            body += self.section("x-h", "그 밖에 확인된 것", self.evi_list(b["more"]))
+        body += self.section("no-h", "이럴 땐 사지 마세요", self.dont_buy(b["dont_buy"]))
+        body += self.section(
+            "do-h", "그래도 산다면 먼저 할 3가지",
+            '<ol class="steps">' + "".join(f"<li>{e(s)}</li>" for s in b["first3"]) + "</ol>")
 
         prod = self.products[slug]
-        body += product_block(
-            f'{b["name"]} 로봇청소기 가격 확인',
-            b["cta"], prod["items"][:6], root, prod["date"], prod["source"],
-        )
-        self.write_page(
-            path, b["title"], b["description"], body,
-            [self.article_ld(b["title"], b["description"], path)],
-            breadcrumb=[("홈", ""), (b["name"], path)],
-        )
+        body += product_block(f'{b["name"]} 가격 확인', b["cta"], prod["items"][:6], root,
+                              prod["date"], prod["source"])
+        self.write_page(path, b["title"], b["description"], body,
+                        [self.article_ld(b["title"], b["description"], path)],
+                        breadcrumb=[("홈", ""), (b["name"], path)])
 
     def build_checklist(self):
         c = load_json(CONTENT / "checklist.json")
         path = "checklist.html"
         body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 체크리스트</nav>'
         body += self.header(c["h1"], c["lead"])
-        body += ('<p class="progress" id="progress" aria-live="polite" hidden></p>'
-                 '<ol class="checklist">')
+        body += '<p class="progress" id="progress" aria-live="polite" hidden></p><ol class="checklist">'
         for i, q in enumerate(c["items"], 1):
             body += (
                 f'<li id="{e(q["id"])}"><h2>{i}. {e(q["q"])}</h2>'
-                f'<dl><dt>왜 중요한가요</dt><dd>{e(q["why"])}</dd>'
-                f'<dt>확인 방법</dt><dd>{e(q["how"])}</dd>'
-                f'<dt>이런 경우 주의</dt><dd>{e(q["flag"])}</dd></dl>'
-                f'<label class="check"><input type="checkbox" data-check="{e(q["id"])}"> '
-                f'확인했습니다</label></li>'
+                f'<p><strong>확인</strong> {e(q["how"])}</p>'
+                f'<p class="miss"><strong>놓치면</strong> {e(q["miss"])}</p>'
+                f'<p class="evi-row">{self.badge(q["badge"])}</p>'
+                f'<label class="check"><input type="checkbox" data-check="{e(q["id"])}"> 확인했습니다</label></li>'
             )
         body += "</ol>"
-        body += ('<p><button type="button" id="reset-checks" class="btn-plain" hidden>'
-                 '체크 초기화</button></p>')
+        body += '<p><button type="button" id="reset-checks" class="btn-plain" hidden>체크 초기화</button></p>'
         body += f'<p class="note">{e(c["footnote"])}</p>'
-        body += '<p><a href="alternatives.html">확인을 마쳤다면 상황별 대안 보기</a></p>'
-        self.write_page(
-            path, c["title"], c["description"], body,
-            [self.article_ld(c["title"], c["description"], path)],
-            breadcrumb=[("홈", ""), ("체크리스트", path)],
-        )
+        self.write_page(path, c["title"], c["description"], body,
+                        [self.article_ld(c["title"], c["description"], path)],
+                        breadcrumb=[("홈", ""), ("체크리스트", path)])
 
     def build_alternatives(self):
         c = load_json(CONTENT / "alternatives.json")
         path = "alternatives.html"
-        names = {b["slug"]: b["name"] for b in self.brands}
-        body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 대안</nav>'
+        body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 피해야 할 조합</nav>'
         body += self.header(c["h1"], c["lead"])
         rows = []
         for r in c["rows"]:
-            cands = []
-            for cand in r.get("candidates", []):
-                price = self.seed_price(cand["brand"], cand["model"])
-                label = f'{names[cand["brand"]]} {cand["model"]}'
-                if price:
-                    label += f" ({won(price)})"
-                cands.append(f'<li><a href="brands/{cand["brand"]}.html">{e(label)}</a></li>')
-            cand_html = f"<ul>{''.join(cands)}</ul>" if cands else e(r.get("no_candidate", "—"))
-            rows.append([e(r["who"]), e(r["avoid"]), e(r["instead"]), cand_html])
-        body += table(["이런 분은", "이걸 피하세요", "대신 이 포지션", "비교 후보"], rows,
-                      "상황별 피할 유형과 대안")
-        body += f'<p class="note">{e(c["footnote"])} 괄호 안 가격은 {e(self.snapshot["snapshot_date"])} 쿠팡 조회가입니다.</p>'
-        body += f'<p class="disclosure">{DISCLOSURE}</p>'
-        body += ('<p class="note">비교 후보 링크는 각 브랜드 페이지로 이동하며, '
-                 '브랜드 페이지에 쿠팡 제휴 링크가 포함되어 있습니다.</p>')
-        self.write_page(
-            path, c["title"], c["description"], body,
-            [self.article_ld(c["title"], c["description"], path)],
-            breadcrumb=[("홈", ""), ("대안", path)],
-        )
+            rows.append([
+                e(r["who"]),
+                f'<a href="brands/{e(r["brand"])}.html">{e(r["avoid"])}</a>',
+                e(r["instead"]),
+                self.badge(r["badge"]),
+            ])
+        body += table(["이런 집·습관", "피할 조합", "대신", "근거"], rows, "피해야 할 조합")
+        body += f'<p class="note">{e(c["footnote"])}</p>'
+        self.write_page(path, c["title"], c["description"], body,
+                        [self.article_ld(c["title"], c["description"], path)],
+                        breadcrumb=[("홈", ""), ("피해야 할 조합", path)])
 
     def build_about(self):
         c = load_json(CONTENT / "about.json")
@@ -533,15 +568,19 @@ class Site:
                 body += f"<p>{e(p)}</p>"
             if s.get("list"):
                 body += ul(s["list"])
+            if s.get("badges"):
+                body += '<ul class="evi-list">' + "".join(
+                    f'<li>{self.badge({"type": k})}<span>{e(v)}</span></li>' for k, v in s["badges"]) + "</ul>"
+            if s.get("sources"):
+                rows = [[e(x[0]), e(x[1]), e(x[2])] for x in s["sources"]]
+                body += table(["대상", "표본", "기준일·기간"], rows, "근거 자료의 표본과 기준일")
             if s.get("link"):
                 body += (f'<p><a href="{e(s["link"]["href"])}" rel="noopener">'
                          f'{e(s["link"]["label"])}</a></p>')
             body += "</section>"
-        self.write_page(
-            path, c["title"], c["description"], body,
-            [self.article_ld(c["title"], c["description"], path)],
-            breadcrumb=[("홈", ""), ("소개", path)],
-        )
+        self.write_page(path, c["title"], c["description"], body,
+                        [self.article_ld(c["title"], c["description"], path)],
+                        breadcrumb=[("홈", ""), ("소개", path)])
 
     def build_404(self):
         body = ("<h1>페이지를 찾을 수 없습니다</h1>"
