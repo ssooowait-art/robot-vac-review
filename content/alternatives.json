@@ -1,21 +1,129 @@
 {
-  "title": "로봇청소기 피해야 할 조합 — 우리 집 조건별",
-  "description": "유리문, 러그, 직배수, AS, 소음 등 우리 집 조건별로 실제 낮은 별점 리뷰에서 문제가 된 모델 조합을 정리했습니다.",
-  "h1": "피해야 할 조합",
-  "lead": "'이 브랜드가 나쁘다'가 아니라 '이런 집·습관이면 이 불만이 왔다'는 표입니다. 행마다 근거 배지를 붙였습니다.",
+  "title": "로봇청소기 단점, 우리 집 조건별로 피할 조합",
+  "description": "유리문, 러그, 직배수, AS, 소음처럼 집 조건에 따라 1~3점 후기에서 문제가 된 조합을 모았어요. 어디서 본 얘기인지도 줄마다 적었습니다.",
+  "h1": "이런 집이면 이건 피하세요",
+  "lead": "어느 브랜드가 나쁘다는 표가 아니에요. 이런 집, 이런 습관이면 이런 불만이 나왔다는 표입니다. 어디서 본 얘기인지는 줄마다 끝에 적었어요.",
   "rows": [
-    {"who": "유리문·통창·전신거울이 많음", "brand": "roborock", "avoid": "로보락 S10 MaxV Ultra를 금지구역 없이", "instead": "첫 맵핑 직후 유리 앞 금지구역", "badge": {"type": "review", "text": "1~3점 12건 중 3건"}},
-    {"who": "끈적·기름 얼룩이 잦음", "brand": "roborock", "avoid": "로보락 S10 MaxV Ultra 진동형 걸레", "instead": "회전형·롤러형 걸레 모델과 비교", "badge": {"type": "review", "text": "끈적 오염 테스트"}},
-    {"who": "러그·욕실매트가 여러 장", "brand": "ecovacs", "avoid": "에코백스 T50 프로 옴니 패드 물걸레", "instead": "러그를 걷거나 러그 구역은 흡입만", "badge": {"type": "single", "text": "8개월 사용기"}},
-    {"who": "가구 밑이 98mm보다 낮음", "brand": "ecovacs", "avoid": "에코백스 X8 프로 옴니", "instead": "본체 높이(제조사 표기)를 가구 밑과 대조", "badge": {"type": "spec", "text": "본체 98mm"}},
-    {"who": "4cm 안팎 아기 매트", "brand": "ecovacs", "avoid": "에코백스 T90 프로 옴니 직배수", "instead": "매트 구역 금지구역 또는 수동 청소", "badge": {"type": "review", "text": "T90 상품평"}},
-    {"who": "직배수 설치를 기사에게만 맡김", "brand": "ecovacs", "avoid": "설치 당일 점검 없이 사용 시작", "instead": "리폼비(기본 9만원) 확인, 설치 직후 누수 점검", "badge": {"type": "community", "text": "상품평 + 카페 글 + 보도"}},
-    {"who": "출장 AS가 꼭 필요", "brand": "ecovacs", "avoid": "에코백스 100만원 미만 Y·N 시리즈, 로보락 비직배수 구성", "instead": "출장 AS 대상인지 구매 전 확인", "badge": {"type": "spec", "text": "AS 정책·보도"}},
-    {"who": "물 보충·오수 비우기 싫음", "brand": "dreame", "avoid": "드리미 X60 Ultra(급·배수 호스 없음)", "instead": "직배수 구성(X60 Master 등), 단 설치 점검", "badge": {"type": "spec", "text": "X60 Ultra 구성"}},
-    {"who": "25평 이상, 짧게 끝나길 원함", "brand": "dreame", "avoid": "드리미 아쿠아10 울트라", "instead": "방마다 복귀 세척하지 않는 모델과 비교", "badge": {"type": "single", "text": "25평 3시간 사용기"}},
-    {"who": "거실 스테이션 + 저녁 소음 민감", "brand": "samsung", "avoid": "삼성 비스포크 AI 스팀", "instead": "세척 시간대를 끌 수 있는 모델과 비교", "badge": {"type": "community", "text": "사용기"}},
-    {"who": "중문을 열고 청소", "brand": "lg", "avoid": "LG 로보킹", "instead": "중문을 닫거나 현관 앞 금지구역", "badge": {"type": "single", "text": "현관 낙하 사용기"}},
-    {"who": "공유기가 5GHz만 켜져 있음", "brand": "lg", "avoid": "LG 코드제로 R5", "instead": "2.4GHz를 켤 수 있는지 먼저 확인", "badge": {"type": "review", "text": "R5 후기"}}
+    {
+      "who": "유리문, 통창, 전신거울이 많아요",
+      "brand": "roborock",
+      "avoid": "로보락 S10 MaxV Ultra를 금지구역 없이 돌리기",
+      "instead": "처음 지도 그린 직후에 유리 앞을 막아 두기",
+      "badge": {
+        "type": "review",
+        "text": "1~3점 12건 중 3건"
+      }
+    },
+    {
+      "who": "끈적하고 기름진 얼룩이 자주 생겨요",
+      "brand": "roborock",
+      "avoid": "로보락 S10 MaxV Ultra의 진동형 걸레",
+      "instead": "회전형이나 롤러형 걸레 모델이랑 비교해 보기",
+      "badge": {
+        "type": "review",
+        "text": "끈적 오염 테스트"
+      }
+    },
+    {
+      "who": "러그, 욕실매트가 여러 장이에요",
+      "brand": "ecovacs",
+      "avoid": "에코백스 T50 프로 옴니로 패드 물걸레 돌리기",
+      "instead": "러그를 걷거나, 러그 자리는 흡입만 하기",
+      "badge": {
+        "type": "single",
+        "text": "8개월 사용기"
+      }
+    },
+    {
+      "who": "가구 밑이 98mm보다 낮아요",
+      "brand": "ecovacs",
+      "avoid": "에코백스 X8 프로 옴니",
+      "instead": "본체 높이(제조사 표기)와 가구 밑을 재서 비교하기",
+      "badge": {
+        "type": "spec",
+        "text": "본체 98mm"
+      }
+    },
+    {
+      "who": "4cm 안팎 아기 매트를 깔았어요",
+      "brand": "ecovacs",
+      "avoid": "에코백스 T90 프로 옴니 직배수",
+      "instead": "매트 자리는 금지구역으로 막거나 손으로 청소하기",
+      "badge": {
+        "type": "review",
+        "text": "T90 상품평"
+      }
+    },
+    {
+      "who": "직배수 설치를 기사님께만 맡겨요",
+      "brand": "ecovacs",
+      "avoid": "설치한 날 확인 없이 바로 쓰기",
+      "instead": "리폼비(기본 9만원)를 미리 묻고, 설치 직후 물 새는지 보기",
+      "badge": {
+        "type": "community",
+        "text": "상품평 + 카페 글 + 보도"
+      }
+    },
+    {
+      "who": "출장 AS가 꼭 있어야 해요",
+      "brand": "ecovacs",
+      "avoid": "에코백스 100만원 미만 Y, N 시리즈, 로보락 직배수 아닌 구성",
+      "instead": "사기 전에 출장 AS 대상인지 물어보기",
+      "badge": {
+        "type": "spec",
+        "text": "AS 정책·보도"
+      }
+    },
+    {
+      "who": "물 채우고 오수 버리기 싫어요",
+      "brand": "dreame",
+      "avoid": "드리미 X60 Ultra(급배수 호스 없음)",
+      "instead": "직배수 구성(X60 Master 등). 설치 확인은 꼭 하기",
+      "badge": {
+        "type": "spec",
+        "text": "X60 Ultra 구성"
+      }
+    },
+    {
+      "who": "25평이 넘는데 청소는 빨리 끝났으면 해요",
+      "brand": "dreame",
+      "avoid": "드리미 아쿠아10 울트라",
+      "instead": "방마다 돌아가서 씻지 않는 모델이랑 비교해 보기",
+      "badge": {
+        "type": "single",
+        "text": "25평 3시간 사용기"
+      }
+    },
+    {
+      "who": "스테이션이 거실에 있고, 저녁 소리가 신경 쓰여요",
+      "brand": "samsung",
+      "avoid": "삼성 비스포크 AI 스팀",
+      "instead": "세척 시간을 정해서 끌 수 있는 모델이랑 비교해 보기",
+      "badge": {
+        "type": "community",
+        "text": "사용기"
+      }
+    },
+    {
+      "who": "중문 열어 놓고 청소해요",
+      "brand": "lg",
+      "avoid": "LG 로보킹",
+      "instead": "중문을 닫거나 현관 앞을 금지구역으로 막기",
+      "badge": {
+        "type": "single",
+        "text": "현관 낙하 사용기"
+      }
+    },
+    {
+      "who": "공유기가 5GHz만 켜져 있어요",
+      "brand": "lg",
+      "avoid": "LG 코드제로 R5",
+      "instead": "2.4GHz를 켤 수 있는지 먼저 보기",
+      "badge": {
+        "type": "review",
+        "text": "R5 후기"
+      }
+    }
   ],
-  "footnote": "피할 조합 링크는 각 브랜드 리포트로 이동하며, 브랜드 페이지에 쿠팡 제휴 링크가 있습니다. 수치는 제조사 표기 또는 출처에 적힌 값입니다."
+  "footnote": "피할 조합을 누르면 그 브랜드 페이지로 가요. 브랜드 페이지에는 쿠팡 제휴 링크가 있습니다. 숫자는 제조사 표기나 출처에 적힌 그대로예요."
 }
