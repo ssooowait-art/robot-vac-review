@@ -276,6 +276,8 @@ class Site:
         self.snapshot = load_json(SNAPSHOT)
         self.products = load_products(self.brands, self.snapshot)
         self.pages = []  # sitemap 용 경로
+        self.home = load_json(CONTENT / "home.json")
+        self._token_cache = {}
         self.asset_ver = ""
 
     # 스냅샷(시드) 가격: 모델 요약 표·대안 매트릭스에서 사용
@@ -404,6 +406,86 @@ class Site:
         return (f'5점 {five}% · {e(r["model"])} ({e(r["sample_short"])})',
                 f'{e(r["low"]["label"])} <b>{r["low"]["pct"]}%</b>')
 
+    # ───────────── 상품 사진 (self.products 의 productImage 만 사용) ─────────────
+
+    @staticmethod
+    def _norm(text):
+        return re.sub(r"[\s\-]", "", str(text)).lower()
+
+    @staticmethod
+    def _tokens(model):
+        return [tok.strip() for tok in re.split(r"[·/+]", str(model)) if tok.strip()]
+
+    def _known_tokens(self, slug):
+        """브랜드에서 언급되는 모든 모델 토큰(정규화)."""
+        if slug in self._token_cache:
+            return self._token_cache[slug]
+        b = next(x for x in self.brands if x["slug"] == slug)
+        models = [m["model"] for m in b.get("models", [])]
+        models += [c["model"] for c in b.get("top3", [])]
+        if b.get("rating"):
+            models.append(b["rating"]["model"])
+        models += [t["model"] for t in self.home.get("top5", []) if t["brand"] == slug]
+        toks = {self._norm(tok) for m in models for tok in self._tokens(m)}
+        self._token_cache[slug] = sorted((x for x in toks if x), key=len, reverse=True)
+        return self._token_cache[slug]
+
+    def brand_shot(self, slug):
+        """대표 상품(items[0])의 사진 URL. 없으면 빈 문자열."""
+        items = self.products[slug]["items"]
+        return items[0]["productImage"] if items and items[0].get("productImage") else ""
+
+    def model_shot(self, slug, model):
+        """모델 토큰이 상품명에 들어 있는 상품의 사진. 가장 긴 토큰 일치를 우선. 없으면 빈 문자열."""
+        known = self._known_tokens(slug)
+        mine = sorted({self._norm(tok) for tok in self._tokens(model)} - {""}, key=len, reverse=True)
+        best = None  # (토큰 길이, 순번, url)
+        for i, item in enumerate(self.products[slug]["items"]):
+            url = item.get("productImage")
+            if not url:
+                continue
+            name = self._norm(item.get("productName", ""))
+            # 이 상품을 가장 길게 일치하는 알려진 모델 토큰에 배정
+            owner = next((k for k in known if k in name), None)
+            if owner is None:
+                owner = next((k for k in mine if k in name), None)
+            if owner in mine:
+                cand = (len(owner), -i, url)
+                if best is None or cand > best:
+                    best = cand
+        return best[2] if best else ""
+
+    @staticmethod
+    def img(src, alt, cls, size, lazy=True):
+        """사진이 없으면 아무것도 만들지 않는다(플레이스홀더 없음)."""
+        if not src:
+            return ""
+        attrs = ' loading="lazy" decoding="async"' if lazy else ""
+        return (f'<img class="{cls}" src="{e(src)}" alt="{e(alt)}" width="{size}" height="{size}"'
+                f'{attrs} referrerpolicy="no-referrer">')
+
+    def item_label(self, slug):
+        """대표 상품의 표시용 이름(브랜드명 접두어 제외)."""
+        items = self.products[slug]["items"]
+        if not items:
+            return ""
+        b = next(x for x in self.brands if x["slug"] == slug)
+        name = items[0].get("model") or items[0]["productName"]
+        for a in [b["name"]] + b["aliases"]:
+            if name.lower().startswith(a.lower()):
+                name = name[len(a):].strip()
+                break
+        return name
+
+    def hero_pick(self, slug):
+        """(사진 URL, 모델명): 별점 집계 모델 사진 우선, 없으면 대표 상품."""
+        b = next(x for x in self.brands if x["slug"] == slug)
+        if b.get("rating"):
+            url = self.model_shot(slug, b["rating"]["model"])
+            if url:
+                return url, b["rating"]["model"]
+        return self.brand_shot(slug), self.item_label(slug)
+
     def section(self, hid, title, inner, intro=""):
         p = f'<p class="sec-intro">{e(intro)}</p>' if intro else ""
         return f'<section aria-labelledby="{hid}"><h2 id="{hid}">{e(title)}</h2>{p}{inner}</section>'
@@ -427,14 +509,33 @@ class Site:
         body += self.section("sum-h", "3줄 요약",
                              '<ol class="summary">' + "".join(f"<li>{e(s)}</li>" for s in c["summary"]) + "</ol>")
 
+        shots = ""
+        for b in self.brands:
+            url, label = self.hero_pick(b["slug"])
+            shot_alt = f'{b["name"]} {label} 제품 사진'
+            box = self.img(url, shot_alt, "shot", 160, lazy=False)
+            shots += (
+                f'<li><a href="brands/{b["slug"]}.html">'
+                + (f'<span class="shot-box">{box}</span>' if box else "")
+                + f'<strong>{e(b["name"])}</strong><span class="shot-model">{e(label)}</span></a></li>'
+            )
+        body += self.section("shot-h", "대표 모델 한눈에", f'<ul class="shot-strip">{shots}</ul>')
+
         cards = ""
         for i, t in enumerate(c["top5"], 1):
+            url = self.model_shot(t["brand"], t["model"])
+            alt = f'{names[t["brand"]]} {t["model"]} 제품 사진'
+            if not url:
+                url = self.brand_shot(t["brand"])
+                alt = f'{names[t["brand"]]} 대표 상품 사진'
+            thumb = (f'<a class="top-thumb" href="brands/{e(t["brand"])}.html">'
+                     f'{self.img(url, alt, "thumb", 120)}</a>') if url else ""
             cards += (
-                f'<li class="top"><p class="tags">'
+                f'<li class="top{" has-thumb" if url else ""}">{thumb}<div class="top-body"><p class="tags">'
                 f'<a class="tag" href="brands/{e(t["brand"])}.html">{e(names[t["brand"]])}</a> '
                 f'<span class="tag model">{e(t["model"])}</span></p>'
                 f'<h3>{e(t["title"])}</h3><p>{e(t["context"])}</p>'
-                f'<p class="evi-row">{self.badge(t["badge"])}</p></li>'
+                f'<p class="evi-row">{self.badge(t["badge"])}</p></div></li>'
             )
         body += self.section("top-h", "1~3점 리뷰에서 가장 많이 반복되는 불만 TOP 5",
                              f'<ol class="tops">{cards}</ol>', c["top5_intro"])
@@ -442,7 +543,8 @@ class Site:
         rows = []
         for b in self.brands:
             dist, low = self.rating_short(b.get("rating"))
-            rows.append([f'<a href="brands/{b["slug"]}.html">{e(b["name"])}</a>',
+            thumb = self.img(self.brand_shot(b["slug"]), f'{b["name"]} 대표 상품 사진', "tbl-thumb", 40)
+            rows.append([f'{thumb}<a href="brands/{b["slug"]}.html">{e(b["name"])}</a>',
                          e(b["rep"]), dist, low])
         body += self.section("cmp-h", "브랜드 5개 비교",
                              table(["브랜드", "대표 불만", "별점 분포", "1~3점 비율"], rows, "브랜드별 대표 불만과 별점"),
@@ -485,7 +587,18 @@ class Site:
         root = "../"
         body = f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › {e(b["name"])}</nav>'
         body += self.header(b["h1"], b["tagline"])
-        body += self.rating_html(b.get("rating"))
+        url, label = self.hero_pick(slug)
+        if url:
+            hero_alt = f'{b["name"]} {label} 제품 사진'
+            body += (
+                '<div class="hero-top"><figure class="hero-shot">'
+                f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False)}</a>'
+                f'<figcaption><strong>{e(label)}</strong><span>사진: 쿠팡 상품 이미지</span>'
+                '<a href="#products-h">가격은 아래 상품 카드에서</a></figcaption></figure>'
+                f'{self.rating_html(b.get("rating"))}</div>'
+            )
+        else:
+            body += self.rating_html(b.get("rating"))
 
         cards = ""
         for i, c in enumerate(b["top3"], 1):
@@ -502,7 +615,9 @@ class Site:
         rows = []
         for m in b["models"]:
             price = self.seed_price(slug, m["model"])
-            rows.append([e(m["model"]), won(price) if price else "—", e(m["said"]), e(m["check"])])
+            thumb = self.img(self.model_shot(slug, m["model"]), f'{b["name"]} {m["model"]} 제품 사진',
+                             "tbl-thumb", 40)
+            rows.append([thumb + e(m["model"]), won(price) if price else "—", e(m["said"]), e(m["check"])])
         body += self.section(
             "m-h", "모델별 정리",
             table(["모델", f'조회가({self.snapshot["snapshot_date"]})', "1~3점·사용기에서 나온 말", "사기 전 확인"],

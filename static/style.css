@@ -179,3 +179,33 @@ td .evi { font-size: 0.8rem; }
   .table-wrap td::before { content: attr(data-label); display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
 }
 .links .sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ── 상품 사진 (쿠팡 상품 이미지) ── */
+.shot-strip { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(3, 1fr); }
+.shot-strip a { display: flex; flex-direction: column; gap: 0.15rem; text-decoration: none; color: var(--text); min-width: 0; }
+.shot-box { display: block; aspect-ratio: 1 / 1; background: #fff; border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.35rem; overflow: hidden; }
+.shot-box img, .shot { width: 100%; height: 100%; object-fit: contain; display: block; }
+.shot-strip strong { font-size: 0.95rem; margin-top: 0.2rem; }
+.shot-model { font-size: 0.8rem; color: var(--muted); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+.top.has-thumb { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0.75rem; align-items: start; }
+.top-thumb { display: block; aspect-ratio: 1 / 1; background: #fff; border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.3rem; }
+.top-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.top-body { min-width: 0; }
+
+.tbl-thumb { width: 40px; height: 40px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 0.35rem; padding: 2px; vertical-align: middle; margin-right: 0.5rem; }
+
+.hero-top { display: grid; gap: 0.75rem; margin: 1rem 0; }
+.hero-top .rating { margin: 0; }
+.hero-shot { margin: 0; border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.75rem; background: var(--surface); display: grid; gap: 0.5rem; justify-items: center; }
+.hero-shot > a { display: block; width: 100%; max-width: 240px; aspect-ratio: 1 / 1; background: #fff; border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.5rem; }
+.hero-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.hero-shot figcaption { display: grid; gap: 0.1rem; text-align: center; font-size: 0.85rem; color: var(--muted); }
+.hero-shot figcaption strong { color: var(--text); font-size: 0.95rem; }
+
+@media (min-width: 40rem) {
+  .shot-strip { grid-template-columns: repeat(5, 1fr); }
+  .top.has-thumb { grid-template-columns: 120px minmax(0, 1fr); }
+  .hero-top { grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+  .hero-shot { padding: 0.6rem; }
+}
