@@ -778,6 +778,10 @@ def main():
     counts = ", ".join(
         f"{slug}={len(v['items'])}({v['source']})" for slug, v in site.products.items())
     log(f"상품: {counts}")
+    shots = ", ".join(
+        f"{slug}={sum(1 for p in v['items'] if p['productImage'])}/{len(v['items'])}"
+        for slug, v in site.products.items())
+    log(f"사진 있는 상품: {shots}")
     log(f"완료: {len(site.pages)}개 페이지 → {out}")
 
 
