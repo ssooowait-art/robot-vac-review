@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="{{canonical}}">
+<meta property="og:type" content="{{og_type}}">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="{{site_name}}">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{canonical}}">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#0b5cad">
+<link rel="icon" href="{{root}}assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{root}}assets/style.css?v={{asset_ver}}">
+{{jsonld}}
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="{{home}}">{{site_name}}</a>
+    <nav class="site-nav" aria-label="주요 메뉴">
+{{nav}}
+    </nav>
+  </div>
+</header>
+<main id="main" class="wrap">
+{{content}}
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <p class="disclosure">{{disclosure}}</p>
+    <p>스펙·수치는 제조사 표기 기준이며, 가격은 조회 시점 기준으로 변동될 수 있습니다. 불만 유형은 커뮤니티·언론에서 반복 언급된 내용을 정리한 것으로 개별 제품의 품질을 단정하지 않습니다.</p>
+    <p>최종 업데이트: {{updated}} · <a href="{{root}}about.html">사이트 소개·제휴 고지</a></p>
+  </div>
+</footer>
+<script src="{{root}}assets/app.js?v={{asset_ver}}" defer></script>
+</body>
+</html>

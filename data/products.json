@@ -1,0 +1,196 @@
+{
+  "snapshot_date": "2026-12-01",
+  "note": "쿠팡 조회 가격 스냅샷(시드). API 키가 없을 때 빌드에 사용. productUrl은 쿠팡 검색 링크(제휴 링크 아님), productImage는 비어 있음.",
+  "brands": {
+    "roborock": [
+      {
+        "model": "S10 MaxV Ultra",
+        "productName": "로보락 S10 MaxV Ultra 로봇청소기",
+        "productPrice": 1490000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EB%A1%9C%EB%B3%B4%EB%9D%BD%20S10%20MaxV%20Ultra",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 1
+      },
+      {
+        "model": "S10 MaxV Ultra Steam",
+        "productName": "로보락 S10 MaxV Ultra Steam 로봇청소기",
+        "productPrice": 1640000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EB%A1%9C%EB%B3%B4%EB%9D%BD%20S10%20MaxV%20Ultra%20Steam",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 2
+      },
+      {
+        "model": "S9 MaxV Ultra",
+        "productName": "로보락 S9 MaxV Ultra 로봇청소기",
+        "productPrice": 1190000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EB%A1%9C%EB%B3%B4%EB%9D%BD%20S9%20MaxV%20Ultra",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 3
+      },
+      {
+        "model": "S8 Pro Plus",
+        "productName": "로보락 S8 Pro Plus 로봇청소기",
+        "productPrice": 579000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EB%A1%9C%EB%B3%B4%EB%9D%BD%20S8%20Pro%20Plus",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 4
+      }
+    ],
+    "ecovacs": [
+      {
+        "model": "T50 프로 옴니",
+        "productName": "에코백스 T50 프로 옴니 로봇청소기",
+        "productPrice": 499000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EC%97%90%EC%BD%94%EB%B0%B1%EC%8A%A4%20T50%20%ED%94%84%EB%A1%9C%20%EC%98%B4%EB%8B%88",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 1
+      },
+      {
+        "model": "T50s",
+        "productName": "에코백스 T50s 로봇청소기",
+        "productPrice": 549000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EC%97%90%EC%BD%94%EB%B0%B1%EC%8A%A4%20T50s",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 2
+      },
+      {
+        "model": "X8 프로 옴니",
+        "productName": "에코백스 X8 프로 옴니 로봇청소기",
+        "productPrice": 699470,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EC%97%90%EC%BD%94%EB%B0%B1%EC%8A%A4%20X8%20%ED%94%84%EB%A1%9C%20%EC%98%B4%EB%8B%88",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 3
+      },
+      {
+        "model": "T30S 콤보",
+        "productName": "에코백스 T30S 콤보 로봇청소기",
+        "productPrice": 709290,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EC%97%90%EC%BD%94%EB%B0%B1%EC%8A%A4%20T30S%20%EC%BD%A4%EB%B3%B4",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 4
+      },
+      {
+        "model": "T90 프로 옴니 직배수",
+        "productName": "에코백스 T90 프로 옴니 직배수 로봇청소기",
+        "productPrice": 1290000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EC%97%90%EC%BD%94%EB%B0%B1%EC%8A%A4%20T90%20%ED%94%84%EB%A1%9C%20%EC%98%B4%EB%8B%88%20%EC%A7%81%EB%B0%B0%EC%88%98",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 5
+      }
+    ],
+    "dreame": [
+      {
+        "model": "X60 Ultra",
+        "productName": "드리미 X60 Ultra 로봇청소기",
+        "productPrice": 990000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EB%93%9C%EB%A6%AC%EB%AF%B8%20X60%20Ultra",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 1
+      },
+      {
+        "model": "L40s Pro Ultra",
+        "productName": "드리미 L40s Pro Ultra 로봇청소기",
+        "productPrice": 629100,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EB%93%9C%EB%A6%AC%EB%AF%B8%20L40s%20Pro%20Ultra",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 2
+      },
+      {
+        "model": "아쿠아10 울트라",
+        "productName": "드리미 아쿠아10 울트라 로봇청소기",
+        "productPrice": 599000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EB%93%9C%EB%A6%AC%EB%AF%B8%20%EC%95%84%EC%BF%A0%EC%95%8410%20%EC%9A%B8%ED%8A%B8%EB%9D%BC",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 3
+      }
+    ],
+    "samsung": [
+      {
+        "model": "비스포크 AI 스팀",
+        "productName": "삼성 비스포크 AI 스팀 로봇청소기",
+        "productPrice": 1239000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EC%82%BC%EC%84%B1%20%EB%B9%84%EC%8A%A4%ED%8F%AC%ED%81%AC%20AI%20%EC%8A%A4%ED%8C%80",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 1
+      },
+      {
+        "model": "비스포크 AI 스팀 플러스",
+        "productName": "삼성 비스포크 AI 스팀 플러스 로봇청소기",
+        "productPrice": 1450000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EC%82%BC%EC%84%B1%20%EB%B9%84%EC%8A%A4%ED%8F%AC%ED%81%AC%20AI%20%EC%8A%A4%ED%8C%80%20%ED%94%8C%EB%9F%AC%EC%8A%A4",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 2
+      },
+      {
+        "model": "비스포크 AI 스팀 울트라 급배수",
+        "productName": "삼성 비스포크 AI 스팀 울트라 급배수 로봇청소기",
+        "productPrice": 1800000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=%EC%82%BC%EC%84%B1%20%EB%B9%84%EC%8A%A4%ED%8F%AC%ED%81%AC%20AI%20%EC%8A%A4%ED%8C%80%20%EC%9A%B8%ED%8A%B8%EB%9D%BC%20%EA%B8%89%EB%B0%B0%EC%88%98",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 3
+      }
+    ],
+    "lg": [
+      {
+        "model": "코드제로 R5",
+        "productName": "LG 코드제로 R5 로봇청소기",
+        "productPrice": 508230,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=LG%20%EC%BD%94%EB%93%9C%EC%A0%9C%EB%A1%9C%20R5",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 1
+      },
+      {
+        "model": "코드제로 M9",
+        "productName": "LG 코드제로 M9 로봇청소기",
+        "productPrice": 432000,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=LG%20%EC%BD%94%EB%93%9C%EC%A0%9C%EB%A1%9C%20M9",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 2
+      },
+      {
+        "model": "로보킹",
+        "productName": "LG 로보킹 로봇청소기",
+        "productPrice": 976890,
+        "productImage": "",
+        "productUrl": "https://www.coupang.com/np/search?q=LG%20%EB%A1%9C%EB%B3%B4%ED%82%B9",
+        "isRocket": false,
+        "categoryName": "가전디지털",
+        "rank": 3
+      }
+    ]
+  }
+}

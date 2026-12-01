@@ -1,0 +1,625 @@
+#!/usr/bin/env python3
+"""로봇청소기 단점 리포트 — 정적 사이트 빌드 스크립트 (표준 라이브러리만 사용).
+
+content/ + templates/ + static/ + data/products.json  →  dist/
+
+쿠팡 파트너스 API 키(COUPANG_ACCESS_KEY, COUPANG_SECRET_KEY)가 환경변수에 있으면
+실시간 상품 정보를 조회하고, 없거나 실패하면 data/products.json 스냅샷으로 빌드한다.
+키 값은 어떤 출력물·로그에도 남기지 않는다.
+"""
+import argparse
+import hashlib
+import hmac
+import html
+import json
+import os
+import re
+import shutil
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CONTENT = ROOT / "content"
+TEMPLATES = ROOT / "templates"
+STATIC = ROOT / "static"
+SNAPSHOT = ROOT / "data" / "products.json"
+
+GATEWAY = "https://api-gateway.coupang.com"
+SEARCH_PATH = "/v2/providers/affiliate_open_api/apis/openapi/v1/products/search"
+DISCLOSURE = "이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+
+MIN_PRICE = 150_000
+EXCLUDE_WORDS = [
+    "소모품", "호환", "부품", "세트", "필터", "브러쉬", "걸레패드", "먼지봉투",
+    "세제", "교체", "리필", "윈봇", "창문", "스틱", "핸디",
+]
+KST = timezone(timedelta(hours=9))
+
+
+def e(text):
+    return html.escape(str(text), quote=True)
+
+
+def load_json(path):
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def log(msg):
+    print(f"[build] {msg}", flush=True)
+
+
+# ───────────────────────── 쿠팡 파트너스 API ─────────────────────────
+
+def coupang_search(keyword, access_key, secret_key, limit=10):
+    """상품 검색. 성공 시 productData 리스트, 실패 시 None. 키는 로그에 남기지 않는다."""
+    query = f"keyword={urllib.parse.quote(keyword)}&limit={int(limit)}"
+    signed_date = time.strftime("%y%m%dT%H%M%SZ", time.gmtime())
+    message = signed_date + "GET" + SEARCH_PATH + query
+    signature = hmac.new(
+        secret_key.encode("utf-8"), message.encode("utf-8"), hashlib.sha256
+    ).hexdigest()
+    authorization = (
+        f"CEA algorithm=HmacSHA256, access-key={access_key}, "
+        f"signed-date={signed_date}, signature={signature}"
+    )
+    req = urllib.request.Request(
+        f"{GATEWAY}{SEARCH_PATH}?{query}",
+        headers={
+            "Authorization": authorization,
+            "Content-Type": "application/json;charset=UTF-8",
+        },
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        log(f"API 실패 (HTTP {err.code}) — keyword='{keyword}'")
+        return None
+    except Exception as err:  # 네트워크·파싱 오류 등. 메시지 대신 유형만 기록
+        log(f"API 실패 ({type(err).__name__}) — keyword='{keyword}'")
+        return None
+    if str(body.get("rCode")) != "0":
+        log(f"API 응답 오류 rCode={body.get('rCode')} — keyword='{keyword}'")
+        return None
+    data = body.get("data") or {}
+    items = data.get("productData")
+    return items if isinstance(items, list) else None
+
+
+def is_main_unit(product, aliases=None):
+    """본체만 통과: 카테고리·가격·제외어·(선택)브랜드명 필터."""
+    name = str(product.get("productName") or "")
+    if product.get("categoryName") != "가전디지털":
+        return False
+    try:
+        if float(product.get("productPrice") or 0) < MIN_PRICE:
+            return False
+    except (TypeError, ValueError):
+        return False
+    if any(word in name for word in EXCLUDE_WORDS):
+        return False
+    if aliases:
+        lowered = name.lower()
+        if not any(alias.lower() in lowered for alias in aliases):
+            return False
+    return True
+
+
+def safe_url(url, hosts=None):
+    """https 이고 (지정 시) 허용 호스트일 때만 그대로 반환."""
+    try:
+        parsed = urllib.parse.urlparse(str(url or ""))
+    except ValueError:
+        return ""
+    if parsed.scheme != "https" or not parsed.hostname:
+        return ""
+    if hosts and not any(
+        parsed.hostname == h or parsed.hostname.endswith("." + h) for h in hosts
+    ):
+        return ""
+    return str(url)
+
+
+def normalize(product):
+    return {
+        "model": product.get("model", ""),
+        "productName": str(product.get("productName") or "").strip(),
+        "productPrice": int(float(product.get("productPrice") or 0)),
+        "productImage": safe_url(product.get("productImage")),
+        "productUrl": safe_url(product.get("productUrl"), hosts=["coupang.com"]),
+        "isRocket": bool(product.get("isRocket")),
+        "categoryName": product.get("categoryName", ""),
+        "rank": product.get("rank", 0),
+    }
+
+
+def load_products(brands, snapshot):
+    """브랜드별 상품 목록과 출처 정보를 돌려준다. 브랜드 단위로 스냅샷 폴백."""
+    access = os.environ.get("COUPANG_ACCESS_KEY", "").strip()
+    secret = os.environ.get("COUPANG_SECRET_KEY", "").strip()
+    use_api = bool(access and secret)
+    today = datetime.now(KST).strftime("%Y-%m-%d")
+    if not use_api:
+        log("쿠팡 API 키 없음 → data/products.json 스냅샷으로 빌드")
+
+    result = {}
+    for i, brand in enumerate(brands):
+        slug = brand["slug"]
+        snap = [
+            normalize(p) for p in snapshot["brands"].get(slug, [])
+            if is_main_unit(p, brand["aliases"])
+        ]
+        snap = [p for p in snap if p["productUrl"]]
+        live = None
+        if use_api:
+            if i:
+                time.sleep(1.2)
+            raw = coupang_search(brand["keyword"], access, secret)
+            if raw is not None:
+                live = [normalize(p) for p in raw if is_main_unit(p, brand["aliases"])]
+                live = [p for p in live if p["productUrl"]]
+                log(f"{slug}: API {len(raw)}건 → 필터 후 {len(live)}건")
+        if live:
+            for p in live:
+                p["date"] = today
+            result[slug] = {"items": live, "source": "api", "date": today}
+        else:
+            if use_api:
+                log(f"{slug}: 스냅샷으로 대체")
+            for p in snap:
+                p["date"] = snapshot["snapshot_date"]
+            result[slug] = {
+                "items": snap, "source": "snapshot", "date": snapshot["snapshot_date"],
+            }
+    return result
+
+
+# ───────────────────────── 렌더링 도우미 ─────────────────────────
+
+def won(price):
+    return f"{int(price):,}원"
+
+
+def render_template(tpl, /, **ctx):
+    text = (TEMPLATES / tpl).read_text(encoding="utf-8")
+    return re.sub(r"\{\{(\w+)\}\}", lambda m: str(ctx.get(m.group(1), "")), text)
+
+
+def product_card(p, root, price_date):
+    if p["productImage"]:
+        img_src = e(p["productImage"])
+    else:
+        img_src = f"{root}assets/placeholder.svg"
+    rocket = '<span class="badge">로켓배송</span>' if p["isRocket"] else ""
+    return render_template(
+        "product_card.html",
+        name=e(p["productName"]),
+        price=won(p["productPrice"]),
+        price_date=e(p.get("date") or price_date),
+        image=img_src,
+        url=e(p["productUrl"]),
+        rocket=rocket,
+    )
+
+
+def product_block(heading, intro, items, root, price_date, source):
+    """제휴 링크 블록. 고지문을 블록 위에 그대로 둔다."""
+    if not items:
+        return ""
+    cards = "\n".join(product_card(p, root, price_date) for p in items)
+    src_note = (
+        "가격·배송 정보는 쿠팡 파트너스 API 조회 시점 기준입니다."
+        if source == "api"
+        else "가격은 표기된 날짜에 조회한 값이며, 이미지는 준비 중입니다."
+    )
+    return f"""
+<section class="products" aria-labelledby="products-h">
+  <h2 id="products-h">{e(heading)}</h2>
+  <p class="disclosure">{DISCLOSURE}</p>
+  <p>{e(intro)}</p>
+  <ul class="product-grid">
+{cards}
+  </ul>
+  <p class="note">{e(src_note)} 가격과 재고는 수시로 변동되므로 실제 금액은 쿠팡 상품 페이지에서 확인해 주세요.</p>
+</section>"""
+
+
+def table(headers, rows, caption):
+    head = "".join(f'<th scope="col">{e(h)}</th>' for h in headers)
+    body = ""
+    for row in rows:
+        cells = "".join(
+            (f'<th scope="row">{c}</th>' if i == 0 else f"<td>{c}</td>")
+            for i, c in enumerate(row)
+        )
+        body += f"<tr>{cells}</tr>\n"
+    return (
+        f'<div class="table-wrap" role="region" aria-label="{e(caption)}" tabindex="0">'
+        f"<table><caption>{e(caption)}</caption><thead><tr>{head}</tr></thead>"
+        f"<tbody>\n{body}</tbody></table></div>"
+    )
+
+
+def ul(items, cls=""):
+    attr = f' class="{cls}"' if cls else ""
+    return f"<ul{attr}>" + "".join(f"<li>{e(i)}</li>" for i in items) + "</ul>"
+
+
+def jsonld(obj):
+    text = json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+    return f'<script type="application/ld+json">{text}</script>'
+
+
+class Site:
+    def __init__(self, out_dir):
+        self.out = out_dir
+        self.cfg = load_json(CONTENT / "site.json")
+        self.base = self.cfg["base_url"].rstrip("/") + "/"
+        self.brands = [
+            load_json(CONTENT / "brands" / f"{slug}.json")
+            for slug in self.cfg["brand_order"]
+        ]
+        self.snapshot = load_json(SNAPSHOT)
+        self.products = load_products(self.brands, self.snapshot)
+        self.pages = []  # sitemap 용 경로
+        self.asset_ver = ""
+
+    # 스냅샷(시드) 가격: 모델 요약 표·대안 매트릭스에서 사용
+    def seed_price(self, slug, model):
+        for p in self.snapshot["brands"].get(slug, []):
+            if p.get("model") == model:
+                return p["productPrice"]
+        return None
+
+    def nav(self, root, current):
+        links = [("index.html", "홈")]
+        links += [(f"brands/{b['slug']}.html", b["name"]) for b in self.brands]
+        links += [
+            ("checklist.html", "체크리스트"),
+            ("alternatives.html", "대안"),
+            ("about.html", "소개"),
+        ]
+        out = []
+        for path, label in links:
+            href = (root or "./") if path == "index.html" else root + path
+            cur = ' aria-current="page"' if path == current else ""
+            out.append(f'<a href="{href}"{cur}>{e(label)}</a>')
+        return "\n".join(out)
+
+    def write_page(self, path, title, description, body, ld=None, og_type="article",
+                   breadcrumb=None):
+        depth = path.count("/")
+        root = "../" * depth
+        canonical = self.base + ("" if path == "index.html" else path)
+        full_title = title if path == "index.html" else f"{title} | {self.cfg['name']}"
+        ld_items = list(ld or [])
+        if breadcrumb:
+            ld_items.append({
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": i + 1, "name": name,
+                     "item": self.base + url}
+                    for i, (name, url) in enumerate(breadcrumb)
+                ],
+            })
+        page = render_template(
+            "base.html",
+            title=e(full_title),
+            description=e(description),
+            canonical=e(canonical),
+            og_type=og_type,
+            site_name=e(self.cfg["name"]),
+            root=root,
+            home=root or "./",
+            asset_ver=self.asset_ver,
+            nav=self.nav(root, path),
+            updated=e(self.cfg["updated"]),
+            content=body,
+            disclosure=DISCLOSURE,
+            jsonld="\n".join(jsonld(x) for x in ld_items),
+        )
+        target = self.out / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(page, encoding="utf-8")
+        if path != "404.html":
+            self.pages.append(path)
+
+    def article_ld(self, title, description, path):
+        return {
+            "@context": "https://schema.org",
+            "@type": "Article",
+            "headline": title,
+            "description": description,
+            "inLanguage": "ko",
+            "dateModified": self.cfg["updated"],
+            "datePublished": self.cfg["updated"],
+            "mainEntityOfPage": self.base + path,
+            "author": {"@type": "Organization", "name": self.cfg["name"]},
+            "publisher": {"@type": "Organization", "name": self.cfg["name"]},
+        }
+
+    def header(self, h1, lead):
+        return (
+            f"<h1>{e(h1)}</h1>\n"
+            f'<p class="updated">최종 업데이트: <time datetime="{e(self.cfg["updated"])}">'
+            f'{e(self.cfg["updated"])}</time></p>\n'
+            f'<p class="lead">{e(lead)}</p>\n'
+        )
+
+    # ───────────── 페이지별 빌드 ─────────────
+
+    def build_home(self):
+        c = load_json(CONTENT / "home.json")
+        body = self.header(c["h1"], c["lead"])
+        body += '<section aria-labelledby="sum-h"><h2 id="sum-h">3줄 요약</h2><ol class="summary">'
+        body += "".join(f"<li>{e(s)}</li>" for s in c["summary"]) + "</ol></section>"
+
+        body += '<section aria-labelledby="types-h"><h2 id="types-h">단점 유형 6가지</h2>'
+        body += f'<p>{e(c["types_intro"])}</p><div class="cards">'
+        for t in c["types"]:
+            body += (
+                f'<article class="card"><h3>{e(t["title"])}</h3><p>{e(t["text"])}</p>'
+                f'<p class="card-meta"><strong>주로 해당되는 집</strong> {e(t["who"])}</p>'
+                f'<a href="checklist.html#{e(t["anchor"])}">체크리스트에서 확인하기</a></article>'
+            )
+        body += "</div></section>"
+
+        rows = []
+        for b in self.brands:
+            rows.append([
+                f'<a href="brands/{b["slug"]}.html">{e(b["name"])}</a>',
+                e(b["summary_complaints"]), e(b["strength"]), e(b["avoid_short"]),
+            ])
+        body += '<section aria-labelledby="brand-h"><h2 id="brand-h">브랜드별 요약</h2>'
+        body += f'<p>{e(c["brand_intro"])}</p>'
+        body += table(["브랜드", "반복 언급되는 불만 유형", "강점", "이런 집은 신중히"], rows,
+                      "브랜드별 불만 유형 요약")
+        body += "</section>"
+
+        body += '<section aria-labelledby="next-h"><h2 id="next-h">다음 단계</h2><div class="cards two">'
+        for n in c["next"]:
+            body += (
+                f'<article class="card"><h3><a href="{e(n["href"])}">{e(n["title"])}</a></h3>'
+                f'<p>{e(n["text"])}</p></article>'
+            )
+        body += "</div></section>"
+
+        picks = [self.products[b["slug"]]["items"][0] for b in self.brands
+                 if self.products[b["slug"]]["items"]]
+        sources = {self.products[b["slug"]]["source"] for b in self.brands}
+        source = "api" if sources == {"api"} else "snapshot"
+        dates = sorted({self.products[b["slug"]]["date"] for b in self.brands})
+        body += product_block(c["products_heading"], c["products_intro"], picks, "",
+                              dates[0], source)
+
+        ld = [{
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "name": self.cfg["name"],
+            "url": self.base,
+            "inLanguage": "ko",
+            "description": c["description"],
+        }]
+        self.write_page("index.html", c["title"], c["description"], body, ld,
+                        og_type="website")
+
+    def build_brand(self, b):
+        slug = b["slug"]
+        path = f"brands/{slug}.html"
+        root = "../"
+        body = f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › 브랜드 › {e(b["name"])}</nav>'
+        body += self.header(b["h1"], b["intro"])
+        body += f'<p class="strength"><strong>강점 한 줄</strong> {e(b["strength"])}</p>'
+
+        body += '<section aria-labelledby="c-h"><h2 id="c-h">반복 언급되는 불만 유형</h2>'
+        body += ('<p class="note">아래는 커뮤니티·언론에서 반복 언급된 유형을 정리한 것으로, '
+                 '모든 제품·모든 가정에서 발생한다는 뜻은 아닙니다.</p>')
+        for i, c in enumerate(b["complaints"], 1):
+            body += (
+                f'<article class="complaint"><h3>{i}. {e(c["title"])}</h3><dl>'
+                f'<dt>불만</dt><dd>{e(c["complaint"])}</dd>'
+                f'<dt>원인</dt><dd>{e(c["cause"])}</dd>'
+                f'<dt>우리 집에서 확인법</dt><dd>{e(c["check"])}</dd>'
+                f'<dt>줄이는 설정</dt><dd>{e(c["setting"])}</dd>'
+                f'</dl></article>'
+            )
+        body += "</section>"
+
+        body += '<section aria-labelledby="a-h"><h2 id="a-h">이런 집은 피하세요</h2>'
+        body += ul(b["avoid"]) + "</section>"
+
+        body += '<section aria-labelledby="p-h"><h2 id="p-h">대안 포지션</h2>'
+        body += f'<p>{e(b["position"])}</p>'
+        body += f'<p><a href="{root}alternatives.html">상황별 대안 매트릭스 보기</a></p></section>'
+
+        rows = []
+        for m in b["models"]:
+            price = self.seed_price(slug, m["model"])
+            rows.append([
+                e(f'{b["name"]} {m["model"]}'),
+                won(price) if price else "확인 필요",
+                e(m["note"]), e(m["check"]),
+            ])
+        snap_date = self.snapshot["snapshot_date"]
+        body += '<section aria-labelledby="m-h"><h2 id="m-h">모델 요약</h2>'
+        body += table(["모델", f"쿠팡 조회가 ({snap_date})", "성격", "구매 전 확인할 점"], rows,
+                      f'{b["name"]} 모델 요약')
+        body += ('<p class="note">스펙·수치는 모두 제조사 표기 기준이며, 이 사이트가 직접 측정한 값이 아닙니다. '
+                 '가격은 표기된 날짜의 조회가로, 현재 가격과 다를 수 있습니다.</p></section>')
+
+        prod = self.products[slug]
+        body += product_block(
+            f'{b["name"]} 로봇청소기 가격 확인',
+            b["cta"], prod["items"][:6], root, prod["date"], prod["source"],
+        )
+        self.write_page(
+            path, b["title"], b["description"], body,
+            [self.article_ld(b["title"], b["description"], path)],
+            breadcrumb=[("홈", ""), (b["name"], path)],
+        )
+
+    def build_checklist(self):
+        c = load_json(CONTENT / "checklist.json")
+        path = "checklist.html"
+        body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 체크리스트</nav>'
+        body += self.header(c["h1"], c["lead"])
+        body += ('<p class="progress" id="progress" aria-live="polite" hidden></p>'
+                 '<ol class="checklist">')
+        for i, q in enumerate(c["items"], 1):
+            body += (
+                f'<li id="{e(q["id"])}"><h2>{i}. {e(q["q"])}</h2>'
+                f'<dl><dt>왜 중요한가요</dt><dd>{e(q["why"])}</dd>'
+                f'<dt>확인 방법</dt><dd>{e(q["how"])}</dd>'
+                f'<dt>이런 경우 주의</dt><dd>{e(q["flag"])}</dd></dl>'
+                f'<label class="check"><input type="checkbox" data-check="{e(q["id"])}"> '
+                f'확인했습니다</label></li>'
+            )
+        body += "</ol>"
+        body += ('<p><button type="button" id="reset-checks" class="btn-plain" hidden>'
+                 '체크 초기화</button></p>')
+        body += f'<p class="note">{e(c["footnote"])}</p>'
+        body += '<p><a href="alternatives.html">확인을 마쳤다면 상황별 대안 보기</a></p>'
+        self.write_page(
+            path, c["title"], c["description"], body,
+            [self.article_ld(c["title"], c["description"], path)],
+            breadcrumb=[("홈", ""), ("체크리스트", path)],
+        )
+
+    def build_alternatives(self):
+        c = load_json(CONTENT / "alternatives.json")
+        path = "alternatives.html"
+        names = {b["slug"]: b["name"] for b in self.brands}
+        body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 대안</nav>'
+        body += self.header(c["h1"], c["lead"])
+        rows = []
+        for r in c["rows"]:
+            cands = []
+            for cand in r.get("candidates", []):
+                price = self.seed_price(cand["brand"], cand["model"])
+                label = f'{names[cand["brand"]]} {cand["model"]}'
+                if price:
+                    label += f" ({won(price)})"
+                cands.append(f'<li><a href="brands/{cand["brand"]}.html">{e(label)}</a></li>')
+            cand_html = f"<ul>{''.join(cands)}</ul>" if cands else e(r.get("no_candidate", "—"))
+            rows.append([e(r["who"]), e(r["avoid"]), e(r["instead"]), cand_html])
+        body += table(["이런 분은", "이걸 피하세요", "대신 이 포지션", "비교 후보"], rows,
+                      "상황별 피할 유형과 대안")
+        body += f'<p class="note">{e(c["footnote"])} 괄호 안 가격은 {e(self.snapshot["snapshot_date"])} 쿠팡 조회가입니다.</p>'
+        body += f'<p class="disclosure">{DISCLOSURE}</p>'
+        body += ('<p class="note">비교 후보 링크는 각 브랜드 페이지로 이동하며, '
+                 '브랜드 페이지에 쿠팡 제휴 링크가 포함되어 있습니다.</p>')
+        self.write_page(
+            path, c["title"], c["description"], body,
+            [self.article_ld(c["title"], c["description"], path)],
+            breadcrumb=[("홈", ""), ("대안", path)],
+        )
+
+    def build_about(self):
+        c = load_json(CONTENT / "about.json")
+        path = "about.html"
+        body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 소개</nav>'
+        body += self.header(c["h1"], c["lead"])
+        for s in c["sections"]:
+            body += f'<section><h2>{e(s["title"])}</h2>'
+            for p in s.get("paragraphs", []):
+                body += f"<p>{e(p)}</p>"
+            if s.get("list"):
+                body += ul(s["list"])
+            if s.get("link"):
+                body += (f'<p><a href="{e(s["link"]["href"])}" rel="noopener">'
+                         f'{e(s["link"]["label"])}</a></p>')
+            body += "</section>"
+        self.write_page(
+            path, c["title"], c["description"], body,
+            [self.article_ld(c["title"], c["description"], path)],
+            breadcrumb=[("홈", ""), ("소개", path)],
+        )
+
+    def build_404(self):
+        body = ("<h1>페이지를 찾을 수 없습니다</h1>"
+                f'<p><a href="{e(self.base)}">홈으로 돌아가기</a></p>')
+        # 404는 어느 경로에서든 열리므로 절대 경로 자산을 쓴다
+        page = render_template(
+            "base.html",
+            title=e(f"페이지를 찾을 수 없습니다 | {self.cfg['name']}"),
+            description="요청하신 페이지를 찾을 수 없습니다.",
+            canonical=e(self.base + "404.html"),
+            og_type="website",
+            site_name=e(self.cfg["name"]),
+            root=e(self.base), home=e(self.base), asset_ver=self.asset_ver,
+            nav=self.nav(self.base, "404.html"),
+            updated=e(self.cfg["updated"]),
+            content=body, disclosure=DISCLOSURE, jsonld="",
+        ).replace('<meta name="robots" content="index,follow">',
+                  '<meta name="robots" content="noindex">')
+        (self.out / "404.html").write_text(page, encoding="utf-8")
+
+    def build_static(self):
+        assets = self.out / "assets"
+        assets.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256()
+        for f in sorted(STATIC.iterdir()):
+            if f.is_file():
+                shutil.copy2(f, assets / f.name)
+                digest.update(f.read_bytes())
+        self.asset_ver = digest.hexdigest()[:8]
+
+    def build_meta(self):
+        (self.out / ".nojekyll").write_text("", encoding="utf-8")
+        (self.out / "robots.txt").write_text(
+            f"User-agent: *\nAllow: /\n\nSitemap: {self.base}sitemap.xml\n", encoding="utf-8")
+        urls = ""
+        for p in self.pages:
+            loc = self.base + ("" if p == "index.html" else p)
+            urls += (f"  <url><loc>{e(loc)}</loc>"
+                     f"<lastmod>{e(self.cfg['updated'])}</lastmod></url>\n")
+        (self.out / "sitemap.xml").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f"{urls}</urlset>\n", encoding="utf-8")
+
+    def build(self):
+        self.build_static()
+        self.build_home()
+        for b in self.brands:
+            self.build_brand(b)
+        self.build_checklist()
+        self.build_alternatives()
+        self.build_about()
+        self.build_404()
+        self.build_meta()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="로봇청소기 단점 리포트 빌드")
+    parser.add_argument("--out", default="dist", help="출력 디렉터리 (기본: dist)")
+    args = parser.parse_args()
+
+    out = Path(args.out)
+    if not out.is_absolute():
+        out = ROOT / out
+    out = out.resolve()
+    if out == ROOT or out in ROOT.parents:
+        sys.exit("출력 디렉터리가 저장소 루트이거나 그 상위입니다. 다른 경로를 지정하세요.")
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+
+    site = Site(out)
+    site.build()
+    counts = ", ".join(
+        f"{slug}={len(v['items'])}({v['source']})" for slug, v in site.products.items())
+    log(f"상품: {counts}")
+    log(f"완료: {len(site.pages)}개 페이지 → {out}")
+
+
+if __name__ == "__main__":
+    main()
