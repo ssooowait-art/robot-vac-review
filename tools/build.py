@@ -382,12 +382,17 @@ class Site:
         if total < 100:
             segs += f'<span class="sx" style="width:{100 - total}%"></span>'
         aria = ", ".join(f"{l} {p}%" for l, p in r["dist"])
-        nums = "".join(f"<li>{e(l)} <b>{p}%</b></li>" for l, p in r["dist"])
+        low = r["low"]
+        nums = "".join(
+            f'<li{" class=\"low\"" if l == low["label"] else ""}>{e(l)} <b>{p}%</b></li>'
+            for l, p in r["dist"])
+        if low["label"] not in dict(r["dist"]):
+            nums += f'<li class="low">{e(low["label"])} <b>{low["pct"]}%</b></li>'
         return (
             f'<div class="rating"><p class="rating-head"><strong>{e(r["model"])}</strong> '
             f'{e(r["source"])}</p>'
             f'<div class="bar" role="img" aria-label="{e(aria)}">{segs}</div>'
-            f'<ul class="nums">{nums}<li class="low">{e(r["low"]["label"])} <b>{r["low"]["pct"]}%</b></li></ul>'
+            f'<ul class="nums">{nums}</ul>'
             f'<p class="note">{e(r["sample"])} · {e(r["period"])}</p>'
             f'<p class="sample">{e(r["note"])}</p></div>'
         )
