@@ -39,6 +39,20 @@ EXCLUDE_WORDS = [
     "세제", "교체", "리필", "윈봇", "창문", "스틱", "핸디",
 ]
 KST = timezone(timedelta(hours=9))
+# 상품명·모델명 표기 차이(단어 단위, 소문자 → 통일 표기). 표기 차이만 담는다.
+ALIASES = {
+    "bespoke": "비스포크",
+    "deebot": "디봇",
+    "pro": "프로",
+    "omni": "옴니",
+    "ultra": "울트라",
+    "plus": "플러스",
+    "steam": "스팀",
+    "combo": "콤보",
+    "aqua": "아쿠아",
+    "robo": "로보",
+}
+
 BADGE_LABELS = {
     "review": "모델 리뷰",
     "spec": "제조사 사양",
@@ -131,6 +145,91 @@ def safe_url(url, hosts=None):
     ):
         return ""
     return str(url)
+
+
+# ───────────────────── 상품 이미지 경량화 ─────────────────────
+
+THUMB_PREFIX = "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex"
+_IMAGE_CACHE = {}
+IMAGE_STATS = []  # (원본 바이트, 썸네일 바이트) — 크기를 알 수 있는 변환 건만
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def _http_head(url, method="HEAD"):
+    """(상태 코드, 헤더)만 읽는다. 본문은 읽지 않고 리다이렉트도 따르지 않는다."""
+    opener = urllib.request.build_opener(_NoRedirect)
+    req = urllib.request.Request(url, method=method, headers={"User-Agent": "Mozilla/5.0"})
+    try:
+        with opener.open(req, timeout=5) as resp:
+            return resp.status, resp.headers
+    except urllib.error.HTTPError as err:
+        return err.code, err.headers
+
+
+def _final_url(url):
+    """ads-partners 링크는 Location 만 따라가 최종 URL을 얻는다(최대 3회)."""
+    for _ in range(3):
+        host = urllib.parse.urlparse(url).hostname or ""
+        if host != "ads-partners.coupang.com":
+            return url
+        status, headers = _http_head(url, method="GET")
+        loc = headers.get("Location") if headers else None
+        if status not in (301, 302, 303, 307, 308) or not loc:
+            return url
+        url = urllib.parse.urljoin(url, loc)
+    return url
+
+
+def _size(headers):
+    try:
+        return int(headers.get("Content-Length"))
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def light_image(url):
+    """쿠팡 CDN 원본을 492px 썸네일 URL로 바꾼다. 확인 실패 시 원래 URL 그대로."""
+    if not url:
+        return url
+    if url in _IMAGE_CACHE:
+        return _IMAGE_CACHE[url]
+    result = url
+    try:
+        final = _final_url(url)
+        parsed = urllib.parse.urlparse(final)
+        host = parsed.hostname or ""
+        if (parsed.scheme == "https" and host.endswith(".coupangcdn.com")
+                and parsed.path.startswith("/image/")):
+            thumb = THUMB_PREFIX + parsed.path
+            status, headers = _http_head(thumb, method="GET")
+            ctype = (headers.get("Content-Type") or "") if headers else ""
+            if status == 200 and ctype.startswith("image/"):
+                result = thumb
+                try:
+                    _, orig_headers = _http_head(final)
+                    orig = _size(orig_headers)
+                except Exception:
+                    orig = None
+                IMAGE_STATS.append((orig, _size(headers)))
+    except Exception as err:  # 어떤 실패도 빌드를 막지 않는다
+        log(f"이미지 변환 건너뜀 ({type(err).__name__})")
+        result = url
+    _IMAGE_CACHE[url] = result
+    return result
+
+
+def lighten_images(products):
+    try:
+        for v in products.values():
+            for item in v["items"]:
+                if item.get("productImage"):
+                    item["productImage"] = safe_url(light_image(item["productImage"])) or item["productImage"]
+    except Exception as err:
+        log(f"이미지 변환 중단 ({type(err).__name__}) — 원본 URL 사용")
 
 
 def normalize(product):
@@ -275,6 +374,7 @@ class Site:
         ]
         self.snapshot = load_json(SNAPSHOT)
         self.products = load_products(self.brands, self.snapshot)
+        lighten_images(self.products)
         self.pages = []  # sitemap 용 경로
         self.home = load_json(CONTENT / "home.json")
         self._token_cache = {}
@@ -409,15 +509,26 @@ class Site:
     # ───────────── 상품 사진 (self.products 의 productImage 만 사용) ─────────────
 
     @staticmethod
-    def _norm(text):
-        return re.sub(r"[\s\-]", "", str(text)).lower()
+    def _words(text):
+        """소문자 단어 목록. 별칭으로 표기를 통일한다."""
+        out = []
+        for w in re.findall(r"[0-9a-z가-힣]+", str(text).lower()):
+            m = re.fullmatch(r"([a-z]+)(\d\w*)", w)  # Aqua10 → 아쿠아10
+            if m and m.group(1) in ALIASES:
+                w = ALIASES[m.group(1)] + m.group(2)
+            out.append(ALIASES.get(w, w))
+        return out
+
+    @classmethod
+    def _norm(cls, text):
+        return "".join(cls._words(text))
 
     @staticmethod
     def _tokens(model):
         return [tok.strip() for tok in re.split(r"[·/+]", str(model)) if tok.strip()]
 
     def _known_tokens(self, slug):
-        """브랜드에서 언급되는 모든 모델 토큰(정규화)."""
+        """브랜드에서 언급되는 모든 모델 토큰(정규화, 긴 순)."""
         if slug in self._token_cache:
             return self._token_cache[slug]
         b = next(x for x in self.brands if x["slug"] == slug)
@@ -430,30 +541,53 @@ class Site:
         self._token_cache[slug] = sorted((x for x in toks if x), key=len, reverse=True)
         return self._token_cache[slug]
 
+    def _owner(self, slug, name_norm):
+        """1차 배정: 상품명에 연속으로 들어 있는 가장 긴 알려진 모델 토큰."""
+        return next((k for k in self._known_tokens(slug) if k in name_norm), None)
+
     def brand_shot(self, slug):
         """대표 상품(items[0])의 사진 URL. 없으면 빈 문자열."""
         items = self.products[slug]["items"]
         return items[0]["productImage"] if items and items[0].get("productImage") else ""
 
-    def model_shot(self, slug, model):
-        """모델 토큰이 상품명에 들어 있는 상품의 사진. 가장 긴 토큰 일치를 우선. 없으면 빈 문자열."""
-        known = self._known_tokens(slug)
-        mine = sorted({self._norm(tok) for tok in self._tokens(model)} - {""}, key=len, reverse=True)
-        best = None  # (토큰 길이, 순번, url)
-        for i, item in enumerate(self.products[slug]["items"]):
-            url = item.get("productImage")
-            if not url:
+    def model_match(self, slug, model):
+        """모델에 맞는 상품(dict) 또는 None. 다른 모델 사진으로 대체하지 않는다."""
+        items = [x for x in self.products[slug]["items"] if x.get("productImage")]
+        for tok in self._tokens(model):
+            mine = self._norm(tok)
+            if not mine:
                 continue
-            name = self._norm(item.get("productName", ""))
-            # 이 상품을 가장 길게 일치하는 알려진 모델 토큰에 배정
-            owner = next((k for k in known if k in name), None)
-            if owner is None:
-                owner = next((k for k in mine if k in name), None)
-            if owner in mine:
-                cand = (len(owner), -i, url)
-                if best is None or cand > best:
-                    best = cand
-        return best[2] if best else ""
+            # 1차: 전체 연속 일치 + 가장 긴 모델 토큰에 배정
+            for item in items:
+                if self._owner(slug, self._norm(item["productName"])) == mine:
+                    return item
+        for tok in self._tokens(model):
+            words = self._words(tok)
+            codes = [w for w in words if re.search(r"\d", w)]
+            if not codes:
+                continue  # 코드 없는 모델은 연속 일치만 인정
+            best = None
+            for i, item in enumerate(items):
+                name_norm = self._norm(item["productName"])
+                owner = self._owner(slug, name_norm)
+                if owner is not None and owner != self._norm(tok):
+                    continue  # 1차에서 다른 모델에 배정된 상품은 가져가지 않음
+                lower = " ".join(self._words(item["productName"]))
+                if not all(re.search(rf"(?<![0-9a-z]){re.escape(c)}(?![0-9a-z])", lower) for c in codes):
+                    continue
+                name_words = self._words(item["productName"])
+                hit = sum(1 for w in words if w in name_words or w in name_norm)
+                rest = sum(1 for w in name_words if w not in words)
+                cand = (hit, -rest, -i)
+                if best is None or cand > best[0]:
+                    best = (cand, item)
+            if best:
+                return best[1]
+        return None
+
+    def model_shot(self, slug, model):
+        item = self.model_match(slug, model)
+        return item["productImage"] if item else ""
 
     @staticmethod
     def img(src, alt, cls, size, lazy=True):
@@ -782,6 +916,21 @@ def main():
         f"{slug}={sum(1 for p in v['items'] if p['productImage'])}/{len(v['items'])}"
         for slug, v in site.products.items())
     log(f"사진 있는 상품: {shots}")
+    for b in site.brands:
+        rows = [(m["model"], site.model_match(b["slug"], m["model"])) for m in b["models"]]
+        hit = sum(1 for _, it in rows if it)
+        log(f"모델 표 사진 {b['slug']}: {hit}/{len(rows)}")
+        for model, it in rows:
+            log(f"  {model} → {it['productName'][:40] if it else '(사진 없음)'}")
+    for i, tp in enumerate(site.home["top5"], 1):
+        it = site.model_match(tp["brand"], tp["model"])
+        log(f"TOP5 #{i} {tp['model']} → {it['productName'][:40] if it else '(브랜드 대표 사진)'}")
+    if IMAGE_STATS:
+        known = [(o, n) for o, n in IMAGE_STATS if o and n]
+        detail = ", ".join(f"{o / 1048576:.1f}MB→{n // 1024}KB" for o, n in sorted(known, reverse=True)[:5])
+        log(f"이미지 경량화: {len(IMAGE_STATS)}건 (큰 순 {detail})")
+    else:
+        log("이미지 경량화: 0건")
     log(f"완료: {len(site.pages)}개 페이지 → {out}")
 
 
