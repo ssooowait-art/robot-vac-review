@@ -367,7 +367,7 @@ class Site:
         """근거 배지: [모델 리뷰] / [제조사 사양] / [커뮤니티 반복] / [한 사용자 사례]"""
         kind = b["type"]
         label = BADGE_LABELS[kind]
-        text = f' <span class="src">{e(b["text"])}</span>' if b.get("text") else ""
+        text = f' <span class="src">· {e(b["text"])}</span>' if b.get("text") else ""
         return f'<span class="evi"><span class="badge b-{kind}">{label}</span>{text}</span>'
 
     def rating_html(self, r):
@@ -404,12 +404,13 @@ class Site:
         return f'<section aria-labelledby="{hid}"><h2 id="{hid}">{e(title)}</h2>{p}{inner}</section>'
 
     def evi_list(self, items):
-        lis = "".join(f'<li>{self.badge(i["badge"])}<span>{e(i["text"])}</span></li>' for i in items)
+        lis = "".join(f'<li><p class="evi-row">{self.badge(i["badge"])}</p><p>{e(i["text"])}</p></li>'
+                      for i in items)
         return f'<ul class="evi-list">{lis}</ul>'
 
     def dont_buy(self, items):
         lis = "".join(
-            f'<li><strong>{e(i["who"])}</strong><span>{e(i["why"])}</span></li>' for i in items)
+            f'<li><strong>{e(i["who"])}</strong> — <span>{e(i["why"])}</span></li>' for i in items)
         return f'<ul class="callouts">{lis}</ul>'
 
     # ───────────── 페이지별 빌드 ─────────────
@@ -424,8 +425,8 @@ class Site:
         cards = ""
         for i, t in enumerate(c["top5"], 1):
             cards += (
-                f'<li class="top"><p class="tags"><span class="rank">{i}</span>'
-                f'<a class="tag" href="brands/{e(t["brand"])}.html">{e(names[t["brand"]])}</a>'
+                f'<li class="top"><p class="tags">'
+                f'<a class="tag" href="brands/{e(t["brand"])}.html">{e(names[t["brand"]])}</a> '
                 f'<span class="tag model">{e(t["model"])}</span></p>'
                 f'<h3>{e(t["title"])}</h3><p>{e(t["context"])}</p>'
                 f'<p class="evi-row">{self.badge(t["badge"])}</p></li>'
@@ -451,11 +452,11 @@ class Site:
         body += self.section("no-h", "이럴 땐 사지 마세요", self.dont_buy(c["dont_buy"]))
 
         links = "".join(
-            f'<li><a href="brands/{b["slug"]}.html"><strong>{e(b["name"])}</strong>'
+            f'<li><a href="brands/{b["slug"]}.html"><strong>{e(b["name"])}</strong><span class="sep"> — </span>'
             f'<span>{e(b["tagline_short"])}</span></a></li>' for b in self.brands)
-        links += ('<li><a href="checklist.html"><strong>체크리스트 12문항</strong>'
+        links += ('<li><a href="checklist.html"><strong>체크리스트 12문항</strong><span class="sep"> — </span>'
                   '<span>놓치면 실제로 생긴 불만과 함께</span></a></li>'
-                  '<li><a href="alternatives.html"><strong>피해야 할 조합</strong>'
+                  '<li><a href="alternatives.html"><strong>피해야 할 조합</strong><span class="sep"> — </span>'
                   '<span>우리 집 조건별로 정리</span></a></li>')
         body += self.section("br-h", "브랜드별 리포트", f'<ul class="links">{links}</ul>')
 
@@ -484,7 +485,7 @@ class Site:
         cards = ""
         for i, c in enumerate(b["top3"], 1):
             cards += (
-                f'<li class="top"><p class="tags"><span class="rank">{i}</span>'
+                f'<li class="top"><p class="tags">'
                 f'<span class="tag model">{e(c["model"])}</span></p>'
                 f'<h3>{e(c["title"])}</h3><p>{e(c["context"])}</p>'
                 f'<p class="evi-row">{self.badge(c["badge"])}</p>'
@@ -525,7 +526,7 @@ class Site:
         body += '<p class="progress" id="progress" aria-live="polite" hidden></p><ol class="checklist">'
         for i, q in enumerate(c["items"], 1):
             body += (
-                f'<li id="{e(q["id"])}"><h2>{i}. {e(q["q"])}</h2>'
+                f'<li id="{e(q["id"])}"><h2>{e(q["q"])}</h2>'
                 f'<p><strong>확인</strong> {e(q["how"])}</p>'
                 f'<p class="miss"><strong>놓치면</strong> {e(q["miss"])}</p>'
                 f'<p class="evi-row">{self.badge(q["badge"])}</p>'
@@ -570,7 +571,7 @@ class Site:
                 body += ul(s["list"])
             if s.get("badges"):
                 body += '<ul class="evi-list">' + "".join(
-                    f'<li>{self.badge({"type": k})}<span>{e(v)}</span></li>' for k, v in s["badges"]) + "</ul>"
+                    f'<li><p class="evi-row">{self.badge({"type": k})}</p><p>{e(v)}</p></li>' for k, v in s["badges"]) + "</ul>"
             if s.get("sources"):
                 rows = [[e(x[0]), e(x[1]), e(x[2])] for x in s["sources"]]
                 body += table(["대상", "표본", "기준일·기간"], rows, "근거 자료의 표본과 기준일")

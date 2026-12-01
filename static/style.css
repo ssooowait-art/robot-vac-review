@@ -93,7 +93,9 @@ td ul { margin: 0; padding-left: 1.1rem; }
 }
 .btn-plain { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 
-.checklist { list-style: none; padding: 0; margin: 1rem 0; }
+.checklist { list-style: none; padding: 0; margin: 1rem 0; counter-reset: q; }
+.checklist > li { counter-increment: q; }
+.checklist h2::before { content: counter(q) ". "; }
 .checklist > li { border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem; margin: 0.75rem 0; scroll-margin-top: 1rem; }
 .checklist h2 { font-size: 1.1rem; margin: 0 0 0.25rem; }
 .check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; margin-top: 0.5rem; cursor: pointer; }
@@ -138,12 +140,12 @@ td ul { margin: 0; padding-left: 1.1rem; }
 .sample { font-weight: 600; }
 
 /* ── TOP 카드 ── */
-.tops { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.75rem; }
-.top { border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.9rem 1rem; }
+.tops { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.75rem; counter-reset: top; }
+.top { counter-increment: top; border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.9rem 1rem; }
 .top h3 { font-size: 1.1rem; margin: 0.35rem 0 0.25rem; }
 .top p { margin: 0.25rem 0; }
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0; }
-.rank { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--text); color: var(--bg); font-weight: 700; font-size: 0.85rem; }
+.tags::before { content: counter(top); display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--text); color: var(--bg); font-weight: 700; font-size: 0.85rem; }
 .tag { font-size: 0.85rem; padding: 0.1rem 0.55rem; border-radius: 0.35rem; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; font-weight: 600; }
 a.tag { color: var(--accent); }
 .mycheck { margin-top: 0.5rem !important; padding: 0.45rem 0.65rem; border-radius: 0.4rem; background: var(--surface); font-size: 0.95rem; }
@@ -152,9 +154,9 @@ a.tag { color: var(--accent); }
 /* ── 콜아웃·목록 ── */
 .callouts { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.5rem; }
 .callouts li { border-left: 4px solid var(--barlow); background: var(--surface); padding: 0.6rem 0.85rem; border-radius: 0.25rem; }
-.callouts strong { display: block; }
-.callouts span { color: var(--muted); font-size: 0.92rem; }
+.callouts span { color: var(--muted); }
 .evi-list { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.6rem; }
+.evi-list li p { margin: 0; }
 .evi-list li { display: grid; gap: 0.2rem; }
 .steps { padding-left: 1.4rem; } .steps li { margin: 0.35rem 0; }
 .links { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.5rem; }
@@ -176,3 +178,4 @@ td .evi { font-size: 0.8rem; }
   .table-wrap tbody th { font-size: 1rem; padding-bottom: 0.25rem; }
   .table-wrap td::before { content: attr(data-label); display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
 }
+.links .sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
