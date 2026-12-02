@@ -289,6 +289,13 @@ def load_products(brands, snapshot):
 
 # ───────────────────────── 렌더링 도우미 ─────────────────────────
 
+def url_of(path):
+    """공개 URL 경로: index.html 은 "", 그 밖에는 끝의 .html 만 뗀다(파일 경로는 그대로)."""
+    if path == "index.html":
+        return ""
+    return path[:-5] if path.endswith(".html") else path
+
+
 def won(price):
     return f"{int(price):,}원"
 
@@ -398,7 +405,7 @@ class Site:
         ]
         out = []
         for path, label in links:
-            href = (root or "./") if path == "index.html" else root + path
+            href = (root or "./") if path == "index.html" else root + url_of(path)
             cur = ' aria-current="page"' if path == current else ""
             out.append(f'<a href="{href}"{cur}>{e(label)}</a>')
         return "\n".join(out)
@@ -407,7 +414,7 @@ class Site:
                    breadcrumb=None):
         depth = path.count("/")
         root = "../" * depth
-        canonical = self.base + ("" if path == "index.html" else path)
+        canonical = self.base + url_of(path)
         full_title = title if path == "index.html" else f"{title} | {self.cfg['name']}"
         ld_items = list(ld or [])
         if breadcrumb:
@@ -416,7 +423,7 @@ class Site:
                 "@type": "BreadcrumbList",
                 "itemListElement": [
                     {"@type": "ListItem", "position": i + 1, "name": name,
-                     "item": self.base + url}
+                     "item": self.base + url_of(url)}
                     for i, (name, url) in enumerate(breadcrumb)
                 ],
             })
@@ -650,7 +657,7 @@ class Site:
             shot_alt = f'{b["name"]} {label} 제품 사진'
             box = self.img(url, shot_alt, "shot", 160, lazy=False)
             shots += (
-                f'<li><a href="brands/{b["slug"]}.html">'
+                f'<li><a href="brands/{b["slug"]}">'
                 + (f'<span class="shot-box">{box}</span>' if box else "")
                 + f'<strong>{e(b["name"])}</strong><span class="shot-model">{e(label)}</span></a></li>'
             )
@@ -663,11 +670,11 @@ class Site:
             if not url:
                 url = self.brand_shot(t["brand"])
                 alt = f'{names[t["brand"]]} 대표 상품 사진'
-            thumb = (f'<a class="top-thumb" href="brands/{e(t["brand"])}.html">'
+            thumb = (f'<a class="top-thumb" href="brands/{e(t["brand"])}">'
                      f'{self.img(url, alt, "thumb", 120)}</a>') if url else ""
             cards += (
                 f'<li class="top{" has-thumb" if url else ""}">{thumb}<div class="top-body"><p class="tags">'
-                f'<a class="tag" href="brands/{e(t["brand"])}.html">{e(names[t["brand"]])}</a> '
+                f'<a class="tag" href="brands/{e(t["brand"])}">{e(names[t["brand"]])}</a> '
                 f'<span class="tag model">{e(t["model"])}</span></p>'
                 f'<h3>{e(t["title"])}</h3><p>{e(t["context"])}</p>'
                 f'<p class="evi-row">{self.badge(t["badge"])}</p></div></li>'
@@ -679,7 +686,7 @@ class Site:
         for b in self.brands:
             dist, low = self.rating_short(b.get("rating"))
             thumb = self.img(self.brand_shot(b["slug"]), f'{b["name"]} 대표 상품 사진', "tbl-thumb", 40)
-            rows.append([f'{thumb}<a href="brands/{b["slug"]}.html">{e(b["name"])}</a>',
+            rows.append([f'{thumb}<a href="brands/{b["slug"]}">{e(b["name"])}</a>',
                          e(b["rep"]), dist, low])
         body += self.section("cmp-h", "다섯 브랜드 나란히 보기",
                              table(["브랜드", "제일 많이 나온 불만", "별점", "1~3점 비율"], rows, "브랜드마다 많이 나온 불만과 별점"),
@@ -694,13 +701,13 @@ class Site:
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(c["dont_buy"]))
 
         links = "".join(
-            f'<li><a href="brands/{b["slug"]}.html"><strong>{e(b["h1"])}</strong><span class="sep">. </span>'
+            f'<li><a href="brands/{b["slug"]}"><strong>{e(b["h1"])}</strong><span class="sep">. </span>'
             f'<span>{e(b["tagline_short"])}</span></a></li>' for b in self.brands)
         hook_check = load_json(CONTENT / "checklist.json")["h1"]
         hook_alt = load_json(CONTENT / "alternatives.json")["h1"]
-        links += (f'<li><a href="checklist.html"><strong>{e(hook_check)}</strong><span class="sep">. </span>'
+        links += (f'<li><a href="checklist"><strong>{e(hook_check)}</strong><span class="sep">. </span>'
                   '<span>놓친 사람이 실제로 겪은 일도 적었어요</span></a></li>'
-                  f'<li><a href="alternatives.html"><strong>{e(hook_alt)}</strong><span class="sep">. </span>'
+                  f'<li><a href="alternatives"><strong>{e(hook_alt)}</strong><span class="sep">. </span>'
                   '<span>우리 집 조건으로 찾아보세요</span></a></li>')
         body += self.section("br-h", "브랜드 하나씩 보기", f'<ul class="links">{links}</ul>')
 
@@ -805,7 +812,7 @@ class Site:
         for r in c["rows"]:
             rows.append([
                 e(r["who"]),
-                f'<a href="brands/{e(r["brand"])}.html">{e(r["avoid"])}</a>',
+                f'<a href="brands/{e(r["brand"])}">{e(r["avoid"])}</a>',
                 e(r["instead"]),
                 self.badge(r["badge"]),
             ])
@@ -848,7 +855,7 @@ class Site:
             "base.html",
             title=e(f"이 페이지는 없어요 | {self.cfg['name']}"),
             description="찾으시는 페이지가 없어요.",
-            canonical=e(self.base + "404.html"),
+            canonical=e(self.base + url_of("404.html")),
             og_type="website",
             site_name=e(self.cfg["name"]),
             root=e(self.base), home=e(self.base), asset_ver=self.asset_ver,
@@ -877,7 +884,7 @@ class Site:
             f"User-agent: *\nAllow: /\n\nSitemap: {self.base}sitemap.xml\n", encoding="utf-8")
         urls = ""
         for p in self.pages:
-            loc = self.base + ("" if p == "index.html" else p)
+            loc = self.base + url_of(p)
             urls += (f"  <url><loc>{e(loc)}</loc>"
                      f"<lastmod>{e(self.cfg['updated'])}</lastmod></url>\n")
         (self.out / "sitemap.xml").write_text(
