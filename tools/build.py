@@ -39,6 +39,7 @@ EXCLUDE_WORDS = [
     "세제", "교체", "리필", "윈봇", "창문", "스틱", "핸디",
 ]
 KST = timezone(timedelta(hours=9))
+INDEXNOW_KEY = "e2d93ca5b5eba0204656c3e07fae0951"
 # 상품명·모델명 표기 차이(단어 단위, 소문자 → 통일 표기). 표기 차이만 담는다.
 ALIASES = {
     "bespoke": "비스포크",
@@ -870,6 +871,7 @@ class Site:
 
     def build_meta(self):
         (self.out / ".nojekyll").write_text("", encoding="utf-8")
+        (self.out / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
         (self.out / "robots.txt").write_text(
             f"User-agent: *\nAllow: /\n\nSitemap: {self.base}sitemap.xml\n", encoding="utf-8")
         urls = ""
