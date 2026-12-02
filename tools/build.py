@@ -693,11 +693,13 @@ class Site:
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(c["dont_buy"]))
 
         links = "".join(
-            f'<li><a href="brands/{b["slug"]}.html"><strong>{e(b["name"])}</strong><span class="sep">. </span>'
+            f'<li><a href="brands/{b["slug"]}.html"><strong>{e(b["h1"])}</strong><span class="sep">. </span>'
             f'<span>{e(b["tagline_short"])}</span></a></li>' for b in self.brands)
-        links += ('<li><a href="checklist.html"><strong>사기 전에 집에서 볼 12가지</strong><span class="sep">. </span>'
+        hook_check = load_json(CONTENT / "checklist.json")["h1"]
+        hook_alt = load_json(CONTENT / "alternatives.json")["h1"]
+        links += (f'<li><a href="checklist.html"><strong>{e(hook_check)}</strong><span class="sep">. </span>'
                   '<span>놓친 사람이 실제로 겪은 일도 적었어요</span></a></li>'
-                  '<li><a href="alternatives.html"><strong>이런 집이면 이건 피하세요</strong><span class="sep">. </span>'
+                  f'<li><a href="alternatives.html"><strong>{e(hook_alt)}</strong><span class="sep">. </span>'
                   '<span>우리 집 조건으로 찾아보세요</span></a></li>')
         body += self.section("br-h", "브랜드 하나씩 보기", f'<ul class="links">{links}</ul>')
 
