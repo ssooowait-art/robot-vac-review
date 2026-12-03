@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !contains(github.event.head_commit.message, '[pins]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,6 +25,10 @@ jobs:
           COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
           COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
         run: python3 tools/build.py --out dist
+      - name: Merge model pins
+        continue-on-error: true
+        run: |
+          python3 tools/pins_merge.py && (git diff --quiet -- data/model_pins.json || (git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git add data/model_pins.json && git commit -m "chore: 모델 사진 핀 갱신 [pins]" && git push origin HEAD:main))
       - name: Deploy to Cloudflare Pages (sajima)
         id: cloudflare
         continue-on-error: true
@@ -42,6 +47,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ !contains(github.event.head_commit.message, '[pins]') }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
