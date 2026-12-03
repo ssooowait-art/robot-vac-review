@@ -59,6 +59,10 @@ ALIASES = {
     "combo": "콤보",
     "aqua": "아쿠아",
     "robo": "로보",
+}
+# 무선청소기 매칭에만 더하는 표기 차이(로봇청소기 매칭에는 쓰지 않음)
+STICK_ALIASES = {
+    **ALIASES,
     "dyson": "다이슨",
     "detect": "디텍트",
     "slim": "슬림",
@@ -321,13 +325,14 @@ def load_products(brands, snapshot):
                         if is_main_unit(p, brand["aliases"], exclude, keep)]
                 live = [p for p in live if p["productUrl"]]
                 seen, uniq = set(), []
-                for p in live:  # 여러 검색어 결과에서 같은 상품(주소 또는 이름)은 한 번만
+                for p in (live if slug.startswith("stick-") else []):  # 무선: 여러 검색어의 같은 상품은 한 번만
                     ident = (p["productUrl"], re.sub(r"\s+", "", p["productName"]))
                     if ident[0] in seen or ident[1] in seen:
                         continue
                     seen.update(ident)
                     uniq.append(p)
-                live = uniq
+                if slug.startswith("stick-"):
+                    live = uniq
                 log(f"{slug}: API {len(raw)}건 → 필터 후 {len(live)}건")
                 if slug.startswith("stick-"):
                     for p in raw:
@@ -336,7 +341,7 @@ def load_products(brands, snapshot):
         if live:
             for p in live:
                 p["date"] = today
-            result[slug] = {"items": live, "source": "api", "date": today}
+            result[slug] = {"items": live, "source": "api", "date": today, "raw": raw or []}
         else:
             if use_api:
                 log(f"{slug}: 스냅샷으로 대체")
@@ -610,19 +615,20 @@ class Site:
     # ───────────── 상품 사진 (self.products 의 productImage 만 사용) ─────────────
 
     @staticmethod
-    def _words(text):
-        """소문자 단어 목록. 별칭으로 표기를 통일한다."""
+    def _words(text, stick=False):
+        """소문자 단어 목록. 별칭으로 표기를 통일한다(무선청소기는 무선 전용 별칭까지)."""
+        aliases = STICK_ALIASES if stick else ALIASES
         out = []
         for w in re.findall(r"[0-9a-z가-힣]+", str(text).lower()):
             m = re.fullmatch(r"([a-z]+)(\d\w*)", w)  # Aqua10 → 아쿠아10
-            if m and m.group(1) in ALIASES:
-                w = ALIASES[m.group(1)] + m.group(2)
-            out.append(ALIASES.get(w, w))
+            if m and m.group(1) in aliases:
+                w = aliases[m.group(1)] + m.group(2)
+            out.append(aliases.get(w, w))
         return out
 
     @classmethod
-    def _norm(cls, text):
-        return "".join(cls._words(text))
+    def _norm(cls, text, stick=False):
+        return "".join(cls._words(text, stick))
 
     @staticmethod
     def _tokens(model):
@@ -638,9 +644,10 @@ class Site:
             return self._token_cache[slug]
         b = self._brand(slug)
         pairs = {}
+        stick = slug.startswith("stick-")
         def add(text, group=None):
             for tok in self._tokens(text):
-                n = self._norm(tok)
+                n = self._norm(tok, stick)
                 if n:
                     pairs.setdefault(n, group or n)
         for m in b.get("models", []):
@@ -682,29 +689,30 @@ class Site:
         group 을 주면(무선청소기) 상품명에서 가장 길게 일치한 이름이 그 묶음일 때 같은 모델로 본다.
         """
         items = [x for x in self.products[slug]["items"] if x.get("productImage")]
+        st = slug.startswith("stick-")
         for tok in self._tokens(model):
-            mine = self._norm(tok)
+            mine = self._norm(tok, st)
             if not mine:
                 continue
             # 1차: 전체 연속 일치 + 가장 긴 모델 토큰에 배정
             for item in items:
-                if self._owner(slug, self._norm(item["productName"])) == (group or mine):
+                if self._owner(slug, self._norm(item["productName"], st)) == (group or mine):
                     return item
         for tok in self._tokens(model):
-            words = self._words(tok)
+            words = self._words(tok, st)
             codes = [w for w in words if re.search(r"\d", w)]
             if not codes:
                 continue  # 코드 없는 모델은 연속 일치만 인정
             best = None
             for i, item in enumerate(items):
-                name_norm = self._norm(item["productName"])
+                name_norm = self._norm(item["productName"], st)
                 owner = self._owner(slug, name_norm)
-                if owner is not None and owner != (group or self._norm(tok)):
+                if owner is not None and owner != (group or self._norm(tok, st)):
                     continue  # 1차에서 다른 모델에 배정된 상품은 가져가지 않음
-                lower = " ".join(self._words(item["productName"]))
+                lower = " ".join(self._words(item["productName"], st))
                 if not all(re.search(rf"(?<![0-9a-z]){re.escape(c)}(?![0-9a-z])", lower) for c in codes):
                     continue
-                name_words = self._words(item["productName"])
+                name_words = self._words(item["productName"], st)
                 hit = sum(1 for w in words if w in name_words or w in name_norm)
                 rest = sum(1 for w in name_words if w not in words)
                 cand = (hit, -rest, -i)
@@ -713,6 +721,30 @@ class Site:
             if best:
                 return best[1]
         return None
+
+    def why_missing(self, b, model):
+        """로봇 모델 표에서 사진이 빠진 사유: 검색에 없음 / 필터 / 이름 불일치."""
+        data = self.products[b["key"]]
+        if data["source"] != "api":
+            return "스냅샷 빌드(API 미사용)"
+        words = [w for tok in self._tokens(model) for w in self._words(tok)]
+        codes = [w for w in words if re.search(r"\d", w)]
+        target = self._norm(model)
+        hits = []
+        for p in data.get("raw", []):
+            name = str(p.get("productName") or "")
+            lower = " ".join(self._words(name))
+            if target in self._norm(name) or (codes and all(
+                    re.search(rf"(?<![0-9a-z]){re.escape(c)}(?![0-9a-z])", lower) for c in codes)):
+                hits.append(p)
+        if not hits:
+            return "검색에 없음"
+        kept = {x["productName"] for x in data["items"]}
+        for p in hits:
+            if str(p.get("productName") or "").strip() in kept:
+                return f"이름 불일치 (검색: {str(p.get('productName'))[:40]})"
+        p = hits[0]
+        return f"필터 ({drop_reason(p, b['aliases'], None)}: {str(p.get('productName'))[:40]})"
 
     def model_shot(self, slug, model):
         item = self.model_match(slug, model)
@@ -1254,7 +1286,8 @@ def main():
         hit = sum(1 for _, it in rows if it)
         log(f"모델 표 사진 {b['slug']}: {hit}/{len(rows)}")
         for model, it in rows:
-            log(f"  {model} → {it['productName'][:40] if it else '(사진 없음)'}")
+            why = "" if it else f" — {site.why_missing(b, model)}"
+            log(f"  {model} → {it['productName'][:40] if it else '(사진 없음)'}{why}")
     for b in site.stick_brands:
         rows = site.stick_rows(b)
         got = {m["model"]: it for m, it in rows}
