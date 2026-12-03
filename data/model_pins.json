@@ -487,6 +487,33 @@
       "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=5465944755&itemId=8379273357&vendorItemId=75666972425&traceid=V0-153-cd140f3712657bc6&requestid=20261204013041738050065303&token=31850C%7CMIXED&pt=0&slot=6",
       "isRocket": true,
       "checked": "2026-12-04"
+    },
+    "clothing-care-lg|SC3GVE": {
+      "model": "SC3GVE",
+      "productName": "[LG전자]엘지 26년형 스타일러 오브제컬렉션 3벌 화이트 SC3GVE 2026 의류관리기 엘지직영기사 방문설치",
+      "productPrice": 1229000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/8114/2ca8465c6d817fa2ea94a216866d77c38c5dae700d140c9f43f09cb5df73.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9855746389&itemId=29519646322&vendorItemId=96287307409&traceid=V0-153-7e7e03b5f5863d2b&requestid=20261204020211954210166658&token=31850C%7CGM&pt=0&slot=8",
+      "isRocket": false,
+      "checked": "2026-12-04"
+    },
+    "clothing-care-samsung|DF18CB8600ER": {
+      "model": "DF18CB8600ER",
+      "productName": "삼성전자 Bespoke 에어드레서 일반용량 상의 3~5벌 + 하의 1벌 DF18CB8600ER 방문설치",
+      "productPrice": 975000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2025/04/16/12/4/fdc81716-073f-4866-8ef0-e79ec5e2240e.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8719447151&itemId=25326820277&vendorItemId=92321692179&traceid=V0-153-c9bdb8b307428d33&requestid=20261204020215645211952796&token=31850C%7CMIXED&pt=0&slot=6",
+      "isRocket": true,
+      "checked": "2026-12-04"
+    },
+    "clothing-care-samsung|DF18CB8700CR": {
+      "model": "DF18CB8700CR",
+      "productName": "(삼성전자) 비스포크 에어드레서 (크리스탈미러/DF18CB8700CR)(공식인증점)(방문설치/폐가전 회수)",
+      "productPrice": 1139880,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/0f80/e3e806c25fb0436bc4989bcb58f7e0b836ab8ebe75eea255afbd16fd60da.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9710585310&itemId=29053636041&vendorItemId=96133756390&traceid=V0-153-9085109db60dbabc&requestid=20261204020215645211952796&token=31850C%7CMIXED&pt=0&slot=10",
+      "isRocket": false,
+      "checked": "2026-12-04"
     }
   }
 }
