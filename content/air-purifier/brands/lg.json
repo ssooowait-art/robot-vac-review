@@ -8,9 +8,7 @@
   "keyword": "LG 퓨리케어 공기청정기",
   "extra_keywords": [
     "LG 퓨리케어 360 공기청정기 100㎡",
-    "LG 퓨리케어 오브제컬렉션 공기청정기",
-    "LG AS305DWWL",
-    "LG AS303DWFA"
+    "LG 퓨리케어 오브제컬렉션 공기청정기"
   ],
   "kind": "퓨리케어 360",
   "title": "LG 퓨리케어 공기청정기 사지 마세요!! 1년 필터값 18만원",
@@ -28,13 +26,15 @@
       "memo": ""
     },
     {
-      "model": "AS305DWWL",
-      "kind": "펫케어",
+      "model": "M5 109㎡",
+      "label": "M5 109㎡",
+      "kind": "퓨리케어 AI 오브제컬렉션 360 M5",
       "memo": ""
     },
     {
-      "model": "AS303DWFA",
-      "kind": "100㎡",
+      "model": "360도 Hit",
+      "label": "Hit 62㎡",
+      "kind": "62㎡",
       "memo": ""
     }
   ],
