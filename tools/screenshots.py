@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""dist 를 로컬 서버로 띄워 홈·식기세척기 LG·음식물처리기 허브를 390px, 1280px 로 찍는다.
+"""dist 를 로컬 서버로 띄워 홈·식기세척기 LG·음식물처리기·의류관리기·공기청정기 허브를 390px, 1280px 로 찍는다.
 
 사용: python3 tools/screenshots.py dist docs/screenshots   (GitHub Actions 에서 실행)
 """

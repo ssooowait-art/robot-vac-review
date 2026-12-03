@@ -221,8 +221,9 @@ td .evi { font-size: 0.8rem; }
 }
 
 /* ── 생활가전 카테고리 추가: 5개 탭, 카테고리 카드, 데스크톱 넓은 표 ── */
-.cat-tabs { flex-wrap: wrap; }
-.cat-tabs a { flex: 1 1 calc(33.333% - 0.35rem); min-width: 0; padding: 0.45rem 0.25rem; font-size: 0.9rem; }
+.cat-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.cat-tabs a { grid-column: span 2; min-width: 0; padding: 0.45rem 0.25rem; font-size: 0.9rem; }
+.cat-tabs a:last-child:nth-child(3n+1) { grid-column: 3 / span 2; }
 .cat-cards { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
 .cat-cards a { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0.25rem 0.75rem; align-items: center; text-decoration: none; color: var(--text); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.6rem; background: var(--surface); }
 .cat-cards .shot-box { grid-row: span 2; }
@@ -230,13 +231,18 @@ td .evi { font-size: 0.8rem; }
 .cat-cards span.cat-line { font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
 .cat-cards a.no-shot { grid-template-columns: 1fr; }
 @media (min-width: 40rem) {
-  .cat-tabs a { flex: none; min-width: 0; padding: 0.45rem 0.7rem; font-size: 1rem; }
+  .cat-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cat-tabs a, .cat-tabs a:last-child:nth-child(3n+1) { grid-column: auto; min-width: 0; padding: 0.45rem 0.4rem; font-size: 0.95rem; }
   .cat-cards { grid-template-columns: repeat(2, 1fr); }
   .cat-cards a { grid-template-columns: 1fr; align-items: start; }
   .cat-cards .shot-box { grid-row: auto; }
   .cat-cards li:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cat-cards li:last-child:nth-child(odd) a { grid-template-columns: 160px minmax(0, 1fr); align-items: center; }
   .cat-cards li:last-child:nth-child(odd) .shot-box { grid-row: span 2; }
+}
+@media (min-width: 43.75rem) {
+  .cat-tabs { display: flex; flex-wrap: nowrap; }
+  .cat-tabs a { flex: 1 1 auto; white-space: nowrap; padding: 0.45rem 0.4rem; font-size: 0.9rem; }
 }
 @media (min-width: 48rem) {
   .table-wrap { width: min(56rem, calc(100vw - 2rem)); margin-left: calc((100% - min(56rem, calc(100vw - 2rem))) / 2); }
