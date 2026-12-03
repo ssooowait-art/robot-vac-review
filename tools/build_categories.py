@@ -517,6 +517,9 @@ def main():
             for m in b["models"]:
                 it = got.get(m["model"])
                 log(f"  {'O' if it else 'X'} {m['model']} → {it['productName'][:40] if it else '(사진 없음, 표에서 뺌)'}")
+            if len(got) < len(b["models"]):
+                for x in site.products[b["key"]]["items"][:10]:
+                    log(f"    후보: {str(x.get('productName'))[:60]}")
     if IMAGE_STATS:
         log(f"이미지 경량화: {len(IMAGE_STATS)}건")
     log(f"완료: {len(site.pages)}개 페이지 → {out}")
