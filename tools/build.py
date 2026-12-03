@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""로봇청소기 단점 리포트 — 정적 사이트 빌드 스크립트 (표준 라이브러리만 사용).
+"""야르한 쇼핑정보 — 정적 사이트 빌드 스크립트 (표준 라이브러리만 사용).
 
 content/ + templates/ + static/ + data/products.json  →  dist/
 
@@ -581,8 +581,7 @@ class Site:
         depth = path.count("/")
         root = "../" * depth
         canonical = self.base + url_of(path)
-        suffix = self.stick["suffix_name"] if category == "stick" else self.cfg["name"]
-        full_title = title if path == "index.html" else f"{title} | {suffix}"
+        full_title = f"{title} | {self.cfg['name']}"
         ld_items = list(ld or [])
         if breadcrumb:
             ld_items.append({
@@ -1402,7 +1401,7 @@ class Site:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="로봇청소기 단점 리포트 빌드")
+    parser = argparse.ArgumentParser(description="야르한 쇼핑정보 빌드")
     parser.add_argument("--out", default="dist", help="출력 디렉터리 (기본: dist)")
     args = parser.parse_args()
 

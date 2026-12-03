@@ -168,7 +168,7 @@ class CategorySite(build.Site):
         hub = self.cat_map.get(category)
         if not hub:
             return super().write_page(path, title, description, body, ld, og_type, breadcrumb, category)
-        # build.Site.write_page 와 같고, 제목 접미어만 카테고리 이름
+        # build.Site.write_page 와 같고, 제목 접미어는 사이트 이름
         updated = self.updated_for(category)
         root = "../" * path.count("/")
         ld_items = list(ld or [])
@@ -183,7 +183,7 @@ class CategorySite(build.Site):
             })
         page = render_template(
             "base.html",
-            title=e(f"{title} | {hub['suffix_name']}"),
+            title=e(f"{title} | {self.cfg['name']}"),
             description=e(description),
             canonical=e(self.base + url_of(path)),
             og_type=og_type,
