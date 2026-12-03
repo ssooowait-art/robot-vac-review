@@ -38,6 +38,13 @@ EXCLUDE_WORDS = [
     "소모품", "호환", "부품", "세트", "필터", "브러쉬", "걸레패드", "먼지봉투",
     "세제", "교체", "리필", "윈봇", "창문", "스틱", "핸디",
 ]
+# 무선청소기: '스틱'·'핸디'·'세트'는 본체 이름에 들어가므로 허용하고, 로봇청소기는 막는다.
+STICK_EXCLUDE_WORDS = [
+    "소모품", "호환", "부품", "필터", "브러쉬", "걸레패드", "먼지봉투",
+    "세제", "교체", "리필", "배터리", "로봇", "윈봇", "창문",
+]
+# 본체 설명에 들어가는 '배터리' 문구(이 부분만 지우고 제외어를 검사)
+STICK_KEEP_PHRASES = ["배터리 2개", "배터리2개", "듀얼 배터리", "듀얼배터리", "배터리 포함"]
 KST = timezone(timedelta(hours=9))
 INDEXNOW_KEY = "e2d93ca5b5eba0204656c3e07fae0951"
 # 상품명·모델명 표기 차이(단어 단위, 소문자 → 통일 표기). 표기 차이만 담는다.
@@ -52,6 +59,17 @@ ALIASES = {
     "combo": "콤보",
     "aqua": "아쿠아",
     "robo": "로보",
+    "dyson": "다이슨",
+    "detect": "디텍트",
+    "slim": "슬림",
+    "fluffy": "플러피",
+    "jet": "제트",
+    "lite": "라이트",
+    "light": "라이트",
+    "shark": "샤크",
+    "evopower": "에보파워",
+    "codezero": "코드제로",
+    "cordzero": "코드제로",
 }
 
 BADGE_LABELS = {
@@ -114,7 +132,7 @@ def coupang_search(keyword, access_key, secret_key, limit=10):
     return items if isinstance(items, list) else None
 
 
-def is_main_unit(product, aliases=None):
+def is_main_unit(product, aliases=None, exclude=None, keep=()):
     """본체만 통과: 카테고리·가격·제외어·(선택)브랜드명 필터."""
     name = str(product.get("productName") or "")
     if product.get("categoryName") != "가전디지털":
@@ -124,7 +142,10 @@ def is_main_unit(product, aliases=None):
             return False
     except (TypeError, ValueError):
         return False
-    if any(word in name for word in EXCLUDE_WORDS):
+    checked = name
+    for phrase in keep:
+        checked = checked.replace(phrase, " ")
+    if any(word in checked for word in (EXCLUDE_WORDS if exclude is None else exclude)):
         return False
     if aliases:
         lowered = name.lower()
@@ -257,10 +278,12 @@ def load_products(brands, snapshot):
 
     result = {}
     for i, brand in enumerate(brands):
-        slug = brand["slug"]
+        slug = brand.get("key", brand["slug"])
+        exclude = brand.get("_exclude")
+        keep = brand.get("_keep", ())
         snap = [
             normalize(p) for p in snapshot["brands"].get(slug, [])
-            if is_main_unit(p, brand["aliases"])
+            if is_main_unit(p, brand["aliases"], exclude, keep)
         ]
         snap = [p for p in snap if p["productUrl"]]
         live = None
@@ -269,7 +292,8 @@ def load_products(brands, snapshot):
                 time.sleep(1.2)
             raw = coupang_search(brand["keyword"], access, secret)
             if raw is not None:
-                live = [normalize(p) for p in raw if is_main_unit(p, brand["aliases"])]
+                live = [normalize(p) for p in raw
+                        if is_main_unit(p, brand["aliases"], exclude, keep)]
                 live = [p for p in live if p["productUrl"]]
                 log(f"{slug}: API {len(raw)}건 → 필터 후 {len(live)}건")
         if live:
@@ -380,8 +404,19 @@ class Site:
             load_json(CONTENT / "brands" / f"{slug}.json")
             for slug in self.cfg["brand_order"]
         ]
+        for b in self.brands:
+            b["key"] = b["slug"]
+        self.stick = load_json(CONTENT / "stick-vac" / "hub.json")
+        self.stick_brands = [
+            load_json(CONTENT / "stick-vac" / "brands" / f"{slug}.json")
+            for slug in self.stick["brand_order"]
+        ]
+        for b in self.stick_brands:
+            b["key"] = f"stick-{b['slug']}"
+            b["_exclude"] = STICK_EXCLUDE_WORDS
+            b["_keep"] = STICK_KEEP_PHRASES
         self.snapshot = load_json(SNAPSHOT)
-        self.products = load_products(self.brands, self.snapshot)
+        self.products = load_products(self.brands + self.stick_brands, self.snapshot)
         lighten_images(self.products)
         self.pages = []  # sitemap 용 경로
         self.home = load_json(CONTENT / "home.json")
@@ -395,14 +430,26 @@ class Site:
                 return p["productPrice"]
         return None
 
-    def nav(self, root, current):
-        links = [("index.html", "홈")]
-        links += [(f"brands/{b['slug']}.html", b["name"]) for b in self.brands]
-        links += [
-            ("checklist.html", "체크리스트"),
-            ("alternatives.html", "피할 조합"),
-            ("about.html", "소개"),
-        ]
+    def tabs(self, root, category):
+        home = root or "./"
+        cur_r = ' aria-current="true"' if category == "robot" else ""
+        cur_s = ' aria-current="true"' if category == "stick" else ""
+        return (f'<nav class="cat-tabs" aria-label="카테고리"><a href="{home}"{cur_r}>로봇청소기</a>'
+                f'<a href="{root}stick-vac"{cur_s}>무선청소기</a></nav>')
+
+    def nav(self, root, current, category="robot"):
+        if category == "stick":
+            links = [("stick-vac.html", "무선청소기 홈")]
+            links += [(f"stick-vac/brands/{b['slug']}.html", b["name"]) for b in self.stick_brands]
+            links += [("about.html", "소개")]
+        else:
+            links = [("index.html", "홈")]
+            links += [(f"brands/{b['slug']}.html", b["name"]) for b in self.brands]
+            links += [
+                ("checklist.html", "체크리스트"),
+                ("alternatives.html", "피할 조합"),
+                ("about.html", "소개"),
+            ]
         out = []
         for path, label in links:
             href = (root or "./") if path == "index.html" else root + url_of(path)
@@ -411,11 +458,12 @@ class Site:
         return "\n".join(out)
 
     def write_page(self, path, title, description, body, ld=None, og_type="article",
-                   breadcrumb=None):
+                   breadcrumb=None, category="robot"):
         depth = path.count("/")
         root = "../" * depth
         canonical = self.base + url_of(path)
-        full_title = title if path == "index.html" else f"{title} | {self.cfg['name']}"
+        suffix = self.stick["suffix_name"] if category == "stick" else self.cfg["name"]
+        full_title = title if path == "index.html" else f"{title} | {suffix}"
         ld_items = list(ld or [])
         if breadcrumb:
             ld_items.append({
@@ -437,7 +485,8 @@ class Site:
             root=root,
             home=root or "./",
             asset_ver=self.asset_ver,
-            nav=self.nav(root, path),
+            nav=self.nav(root, path, category),
+            tabs=self.tabs(root, category),
             updated=e(self.cfg["updated"]),
             content=body,
             disclosure=DISCLOSURE,
@@ -458,7 +507,7 @@ class Site:
             "inLanguage": "ko",
             "dateModified": self.cfg["updated"],
             "datePublished": self.cfg["updated"],
-            "mainEntityOfPage": self.base + path,
+            "mainEntityOfPage": self.base + url_of(path),
             "author": {"@type": "Organization", "name": self.cfg["name"]},
             "publisher": {"@type": "Organization", "name": self.cfg["name"]},
         }
@@ -536,30 +585,58 @@ class Site:
         return [tok.strip() for tok in re.split(r"[·/+]", str(model)) if tok.strip()]
 
     def _known_tokens(self, slug):
-        """브랜드에서 언급되는 모든 모델 토큰(정규화, 긴 순)."""
+        """브랜드에서 언급되는 모델 토큰 → 묶음(같은 행) 목록(정규화, 긴 순).
+
+        로봇청소기 토큰은 토큰 자체가 묶음이라 예전과 같다.
+        무선청소기 모델은 표시 이름과 매칭용 이름이 한 묶음("stick:" + 표시 이름)이다.
+        """
         if slug in self._token_cache:
             return self._token_cache[slug]
-        b = next(x for x in self.brands if x["slug"] == slug)
-        models = [m["model"] for m in b.get("models", [])]
-        models += [c["model"] for c in b.get("top3", [])]
-        if b.get("rating"):
-            models.append(b["rating"]["model"])
-        models += [t["model"] for t in self.home.get("top5", []) if t["brand"] == slug]
-        toks = {self._norm(tok) for m in models for tok in self._tokens(m)}
-        self._token_cache[slug] = sorted((x for x in toks if x), key=len, reverse=True)
+        b = self._brand(slug)
+        pairs = {}
+        def add(text, group=None):
+            for tok in self._tokens(text):
+                n = self._norm(tok)
+                if n:
+                    pairs.setdefault(n, group or n)
+        for m in b.get("models", []):
+            if m.get("match"):
+                g = self._group(m)
+                add(m["match"], g)
+                add(m["model"], g)
+            else:
+                add(m["model"])
+        for c in b.get("top3", []):
+            add(c["model"])
+        if (b.get("rating") or {}).get("model"):
+            add(b["rating"]["model"])
+        for tp in self.home.get("top5", []):
+            if tp["brand"] == slug:
+                add(tp["model"])
+        self._token_cache[slug] = sorted(pairs.items(), key=lambda kv: len(kv[0]), reverse=True)
         return self._token_cache[slug]
+
+    @staticmethod
+    def _group(m):
+        return "stick:" + m["model"]
+
+    def _brand(self, key):
+        return next(x for x in self.brands + self.stick_brands if x["key"] == key)
 
     def _owner(self, slug, name_norm):
         """1차 배정: 상품명에 연속으로 들어 있는 가장 긴 알려진 모델 토큰."""
-        return next((k for k in self._known_tokens(slug) if k in name_norm), None)
+        return next((g for k, g in self._known_tokens(slug) if k in name_norm), None)
 
     def brand_shot(self, slug):
         """대표 상품(items[0])의 사진 URL. 없으면 빈 문자열."""
         items = self.products[slug]["items"]
         return items[0]["productImage"] if items and items[0].get("productImage") else ""
 
-    def model_match(self, slug, model):
-        """모델에 맞는 상품(dict) 또는 None. 다른 모델 사진으로 대체하지 않는다."""
+    def model_match(self, slug, model, group=None):
+        """모델에 맞는 상품(dict) 또는 None. 다른 모델 사진으로 대체하지 않는다.
+
+        group 을 주면(무선청소기) 상품명에서 가장 길게 일치한 이름이 그 묶음일 때 같은 모델로 본다.
+        """
         items = [x for x in self.products[slug]["items"] if x.get("productImage")]
         for tok in self._tokens(model):
             mine = self._norm(tok)
@@ -567,7 +644,7 @@ class Site:
                 continue
             # 1차: 전체 연속 일치 + 가장 긴 모델 토큰에 배정
             for item in items:
-                if self._owner(slug, self._norm(item["productName"])) == mine:
+                if self._owner(slug, self._norm(item["productName"])) == (group or mine):
                     return item
         for tok in self._tokens(model):
             words = self._words(tok)
@@ -578,7 +655,7 @@ class Site:
             for i, item in enumerate(items):
                 name_norm = self._norm(item["productName"])
                 owner = self._owner(slug, name_norm)
-                if owner is not None and owner != self._norm(tok):
+                if owner is not None and owner != (group or self._norm(tok)):
                     continue  # 1차에서 다른 모델에 배정된 상품은 가져가지 않음
                 lower = " ".join(self._words(item["productName"]))
                 if not all(re.search(rf"(?<![0-9a-z]){re.escape(c)}(?![0-9a-z])", lower) for c in codes):
@@ -611,7 +688,7 @@ class Site:
         items = self.products[slug]["items"]
         if not items:
             return ""
-        b = next(x for x in self.brands if x["slug"] == slug)
+        b = self._brand(slug)
         name = items[0].get("model") or items[0]["productName"]
         for a in [b["name"]] + b["aliases"]:
             if name.lower().startswith(a.lower()):
@@ -621,7 +698,7 @@ class Site:
 
     def hero_pick(self, slug):
         """(사진 URL, 모델명): 별점 집계 모델 사진 우선, 없으면 대표 상품."""
-        b = next(x for x in self.brands if x["slug"] == slug)
+        b = self._brand(slug)
         if b.get("rating"):
             url = self.model_shot(slug, b["rating"]["model"])
             if url:
@@ -710,6 +787,11 @@ class Site:
                   f'<li><a href="alternatives"><strong>{e(hook_alt)}</strong><span class="sep">. </span>'
                   '<span>우리 집 조건으로 찾아보세요</span></a></li>')
         body += self.section("br-h", "브랜드 하나씩 보기", f'<ul class="links">{links}</ul>')
+
+        hs = self.stick["home_section"]
+        body += self.section(
+            "stick-h", hs["title"],
+            self.stick_cards("") + f'<p><a href="stick-vac">{e(hs["link_label"])}</a></p>', hs["intro"])
 
         picks = [self.products[b["slug"]]["items"][0] for b in self.brands
                  if self.products[b["slug"]]["items"]]
@@ -847,6 +929,170 @@ class Site:
                         [self.article_ld(c["title"], c["description"], path)],
                         breadcrumb=[("홈", ""), ("소개", path)])
 
+    # ───────────── 무선청소기 ─────────────
+
+    def stick_rows(self, b):
+        """사진이 확인된 모델만 (모델 dict, 상품) 목록으로. 한 상품은 한 행에만."""
+        rows, used = [], set()
+        for m in b["models"]:
+            item = self.model_match(b["key"], m.get("match") or m["model"], self._group(m))
+            if not item or not item.get("productImage") or item["productUrl"] in used:
+                continue
+            used.add(item["productUrl"])
+            rows.append((m, item))
+        return rows
+
+    def stick_pick(self, b):
+        """(사진 URL, 표시 이름, 모델 dict 또는 None): 사진 있는 첫 모델, 없으면 대표 상품."""
+        rows = self.stick_rows(b)
+        if rows:
+            m, item = rows[0]
+            return item["productImage"], m["model"], m
+        return self.brand_shot(b["key"]), self.item_label(b["key"]), None
+
+    def stick_rating_html(self, b):
+        r = b.get("rating")
+        if not r:
+            return f'<div class="rating none"><p>{e(b["rating_none"])}</p></div>'
+        total = sum(n for _, n in r["counts"]) or 1
+        segs = "".join(
+            f'<span class="{"s5" if l == "5점" else ("s4" if l == "4점" else "slow")}" '
+            f'style="width:{n * 100 / total:.2f}%"></span>' for l, n in r["counts"])
+        aria = ", ".join(f"{l} {n:,}건" for l, n in r["counts"])
+        nums = "".join(f"<li>{e(l)} <b>{n:,}건</b></li>" for l, n in r["counts"])
+        nums += f'<li class="low">{e(r["low_label"])} <b>{e(r["low_value"])}</b></li>'
+        return (
+            f'<div class="rating"><p class="rating-head"><strong>{e(r["source"])}</strong></p>'
+            f'<div class="bar" role="img" aria-label="{e(aria)}">{segs}</div>'
+            f'<ul class="nums">{nums}</ul>'
+            f'<p class="note">{e(r["total"])}, 평균 {e(r["avg"])}, {e(r["period"])}</p>'
+            f'<p class="sample">{e(r["note"])}</p></div>'
+        )
+
+    def stick_cards(self, root):
+        """브랜드 카드(사진 + 불만 키워드)."""
+        cards = ""
+        for b in self.stick_brands:
+            url, label, _ = self.stick_pick(b)
+            box = self.img(url, f'{b["name"]} {label} 제품 사진', "shot", 160)
+            cards += (
+                f'<li><a href="{root}stick-vac/brands/{b["slug"]}">'
+                + (f'<span class="shot-box">{box}</span>' if box else "")
+                + f'<strong>{e(b["name"])}</strong><span class="shot-model">{e(b["tagline_short"])}</span></a></li>'
+            )
+        return f'<ul class="shot-strip four">{cards}</ul>'
+
+    def build_stick_hub(self):
+        c = self.stick
+        path = "stick-vac.html"
+        body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 무선청소기</nav>'
+        body += self.header(c["h1"], c["lead"])
+        body += self.section("card-h", c["cards_title"], self.stick_cards(""))
+
+        rows = []
+        for b in self.stick_brands:
+            url, label, m = self.stick_pick(b)
+            thumb = self.img(url, f'{b["name"]} {label} 제품 사진', "tbl-thumb", 40)
+            r = b.get("rating")
+            score = f'{e(r["source_short"])} 평균 {e(r["avg"])}' if r else "—"
+            rows.append([
+                f'{thumb}<a href="stick-vac/brands/{b["slug"]}">{e(b["name"])}</a>',
+                e(label), e(m["weight"]) if m else "—", score, e(b["rep"]),
+            ])
+        body += self.section(
+            "cmp-h", c["compare_title"],
+            table(["브랜드", "대표 모델", "무게(제조사 표기)", "후기 별점", "제일 많이 나온 불만"],
+                  rows, "무선청소기 브랜드 비교"),
+            c["compare_intro"])
+
+        cards = "".join(
+            f'<li class="top"><div class="top-body"><h3>{e(x["title"])}</h3><p>{e(x["text"])}</p>'
+            f'<p class="evi-row">{self.badge(x["badge"])}</p></div></li>' for x in c["common"])
+        body += self.section("common-h", c["common_title"], f'<ol class="tops">{cards}</ol>')
+
+        ba = c["battery_as"]
+        rows = [[e(x) for x in r] for r in ba["rows"]]
+        body += self.section(
+            "bat-h", ba["title"],
+            table(["브랜드", "정품 배터리 1개", "AS 방식", "보증"], rows, "브랜드별 배터리값과 AS")
+            + f'<p class="note">{e(ba["note"])}</p>', ba["intro"])
+
+        body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(c["dont_buy"]))
+
+        picks = [self.products[b["key"]]["items"][0] for b in self.stick_brands
+                 if self.products[b["key"]]["items"]]
+        sources = {self.products[b["key"]]["source"] for b in self.stick_brands}
+        dates = sorted({self.products[b["key"]]["date"] for b in self.stick_brands})
+        body += product_block(c["products_heading"], c["products_intro"], picks, "",
+                              dates[0], "api" if sources == {"api"} else "snapshot")
+        self.write_page(path, c["title"], c["description"], body,
+                        [self.article_ld(c["title"], c["description"], path)],
+                        breadcrumb=[("홈", ""), ("무선청소기", path)], category="stick")
+
+    def build_stick_brand(self, b):
+        key, slug = b["key"], b["slug"]
+        path = f"stick-vac/brands/{slug}.html"
+        root = "../../"
+        body = (f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › '
+                f'<a href="{root}stick-vac">무선청소기</a> › {e(b["name"])}</nav>')
+        body += self.header(b["h1"], b["tagline"])
+
+        url, label, _ = self.stick_pick(b)
+        if url:
+            hero_alt = f'{b["name"]} {label} 제품 사진'
+            body += (
+                '<div class="hero-top"><figure class="hero-shot">'
+                f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False)}</a>'
+                f'<figcaption><strong>{e(label)}</strong><span>사진: 쿠팡 상품 이미지</span>'
+                '<a href="#products-h">가격은 맨 아래에 있어요</a></figcaption></figure>'
+                f'{self.stick_rating_html(b)}</div>'
+            )
+        else:
+            body += self.stick_rating_html(b)
+
+        rows = []
+        for m, item in self.stick_rows(b):
+            thumb = self.img(item["productImage"], f'{b["name"]} {m["model"]} 제품 사진', "tbl-thumb", 40)
+            rows.append([thumb + e(m["model"]), won(item["productPrice"]),
+                         e(m["weight"]), e(m["battery"]), e(m["spec"])])
+        date = self.products[key]["date"]
+        if rows:
+            inner = table(["모델", f"쿠팡 가격({date})", "무게", "사용시간", "그 밖에"],
+                          rows, f'{b["name"]} 모델별 사양과 가격')
+            inner += ('<p class="note">무게, 사용시간, 사양은 제조사 표기예요. 모르는 칸은 —로 비워 뒀어요. '
+                      '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
+        else:
+            inner = '<p class="note">쿠팡에서 사진까지 확인된 모델이 없어서 이번엔 표를 비워 뒀어요.</p>'
+        body += self.section("m-h", "모델별로 보면", inner)
+
+        cards = ""
+        for i, c in enumerate(b["top"], 1):
+            cards += (
+                f'<li class="top"><div class="top-body"><p class="tags">'
+                f'<span class="tag model">{e(c["model"])}</span></p>'
+                f'<h3>{e(c["title"])}</h3><p>{e(c["context"])}</p>'
+                f'<p class="evi-row">{self.badge(c["badge"])}</p>'
+                f'<p class="mycheck"><strong>우리 집은?</strong> {e(c["check"])}</p></div></li>'
+            )
+        body += self.section("top-h", b["top_title"], f'<ol class="tops">{cards}</ol>', b["top_intro"])
+
+        co = b["costs"]
+        body += self.section(
+            "cost-h", "AS랑 배터리 교체비",
+            table(["항목", "금액", "어디서, 언제"], [[e(x) for x in r] for r in co["rows"]],
+                  f'{b["name"]} AS와 배터리 교체비'), co["intro"])
+        if b.get("more"):
+            body += self.section("x-h", "그 밖에 눈에 걸린 것", self.evi_list(b["more"]))
+        body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(b["dont_buy"]))
+
+        prod = self.products[key]
+        body += product_block(f'{b["name"]} 무선청소기 가격 보기', b["cta"], prod["items"][:6], root,
+                              prod["date"], prod["source"])
+        self.write_page(path, b["title"], b["description"], body,
+                        [self.article_ld(b["title"], b["description"], path)],
+                        breadcrumb=[("홈", ""), ("무선청소기", "stick-vac.html"), (b["name"], path)],
+                        category="stick")
+
     def build_404(self):
         body = ("<h1>이 페이지는 없어요</h1>"
                 f'<p><a href="{e(self.base)}">처음 화면으로 가기</a></p>')
@@ -860,6 +1106,7 @@ class Site:
             site_name=e(self.cfg["name"]),
             root=e(self.base), home=e(self.base), asset_ver=self.asset_ver,
             nav=self.nav(self.base, "404.html"),
+            tabs=self.tabs(self.base, "robot"),
             updated=e(self.cfg["updated"]),
             content=body, disclosure=DISCLOSURE, jsonld="",
         ).replace('<meta name="robots" content="index,follow">',
@@ -899,6 +1146,9 @@ class Site:
         self.build_checklist()
         self.build_alternatives()
         self.build_about()
+        self.build_stick_hub()
+        for b in self.stick_brands:
+            self.build_stick_brand(b)
         self.build_404()
         self.build_meta()
 
@@ -933,6 +1183,13 @@ def main():
         log(f"모델 표 사진 {b['slug']}: {hit}/{len(rows)}")
         for model, it in rows:
             log(f"  {model} → {it['productName'][:40] if it else '(사진 없음)'}")
+    for b in site.stick_brands:
+        rows = site.stick_rows(b)
+        got = {m["model"]: it for m, it in rows}
+        log(f"무선 모델 사진 {b['slug']}: {len(rows)}/{len(b['models'])}")
+        for m in b["models"]:
+            it = got.get(m["model"])
+            log(f"  {'O' if it else 'X'} {m['model']} → {it['productName'][:40] if it else '(사진 없음, 표에서 뺌)'}")
     for i, tp in enumerate(site.home["top5"], 1):
         it = site.model_match(tp["brand"], tp["model"])
         log(f"TOP5 #{i} {tp['model']} → {it['productName'][:40] if it else '(브랜드 대표 사진)'}")

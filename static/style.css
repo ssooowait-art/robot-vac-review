@@ -209,3 +209,13 @@ td .evi { font-size: 0.8rem; }
   .hero-top { grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
   .hero-shot { padding: 0.6rem; }
 }
+
+/* ── 카테고리 탭 ── */
+.cat-tabs { display: flex; gap: 0.35rem; margin: 0.5rem 0 0; }
+.cat-tabs a { flex: 1; text-align: center; padding: 0.45rem 0.75rem; min-height: 2.5rem; border: 1px solid var(--line); border-radius: 0.5rem; text-decoration: none; color: var(--text); font-weight: 600; background: var(--bg); }
+.cat-tabs a[aria-current="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.shot-strip.four { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 40rem) {
+  .cat-tabs a { flex: none; min-width: 8rem; }
+  .shot-strip.four { grid-template-columns: repeat(4, 1fr); }
+}
