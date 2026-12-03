@@ -27,15 +27,18 @@
       "memo": ""
     },
     {
-      "model": "SC5MBR4ES",
-      "label": "오브제 5벌 SC5MBR4ES",
+      "model": "오브제컬렉션 스타일러 의류관리기",
+      "label": "5벌 오브제",
       "kind": "5벌",
-      "memo": ""
+      "memo": "",
+      "not": [
+        "3벌"
+      ]
     },
     {
-      "model": "S3BF",
-      "label": "슬림 3벌 S3BF",
-      "kind": "슬림 3벌",
+      "model": "스타일러 오브제컬렉션 3벌",
+      "label": "3벌 오브제",
+      "kind": "3벌",
       "memo": ""
     }
   ],

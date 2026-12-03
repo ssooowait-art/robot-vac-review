@@ -221,31 +221,50 @@ class CategorySite(build.Site):
         return all(re.search(rf"(?<![0-9a-z]){re.escape(w)}(?![0-9a-z])", words)
                    for w in self._words(model) if w[:1].isdigit())
 
+    def row_ok(self, b, m, item):
+        """이 행에 써도 되는 상품인가.
+
+        - 숫자로 시작하는 토큰(9kg)은 상품명에 단어로 있어야 한다
+        - 같은 브랜드 다른 행의 모델코드(영문+숫자 5자 이상)가 상품명에 있으면 그 행 상품이다
+        - 행의 "not" 단어가 상품명에 있으면 안 된다(예: 5벌 행에 3벌 상품)
+        """
+        if not self.unit_ok(m["model"], item):
+            return False
+        name = self._norm(item["productName"])
+        for x in b["models"]:
+            code = self._norm(x["model"])
+            if (x is not m and not re.search(r"\s", x["model"]) and re.search(r"\d", code)
+                    and re.search(r"[a-z]", code) and len(code) >= 5 and code in name):
+                return False
+        return not any(w in item["productName"] for w in m.get("not", []))
+
     def cat_match(self, b, m):
-        """모델 행의 상품(검색 결과 → 핀). 숫자 단위 토큰은 단어로 맞아야 한다."""
+        """모델 행의 상품(검색 결과 → 핀). row_ok 에 걸리면 걸리지 않는 상품만으로 다시 찾는다."""
         item = self.model_match(b["key"], m["model"])
-        if item and not self.unit_ok(m["model"], item):
-            # 단위가 단어로 맞는 상품만 남겨 같은 매칭을 한 번 더
+        if item and not self.row_ok(b, m, item):
             data = self.products[b["key"]]
             keep = data["items"]
-            data["items"] = [x for x in keep if self.unit_ok(m["model"], x)]
+            data["items"] = [x for x in keep if self.row_ok(b, m, x)]
             try:
                 item = self.search_match(b["key"], m["model"])
             finally:
                 data["items"] = keep
             if not item:
                 pin = self.pin_for(b["key"], m["model"])
-                item = pin if pin and self.unit_ok(m["model"], pin) else None
+                item = pin if pin and self.row_ok(b, m, pin) else None
         return item
 
     def cat_rows(self, b):
-        """사진이 확인된 모델만 (모델 dict, 상품). 한 상품은 한 행에만."""
+        """사진이 확인된 모델만 (모델 dict, 상품). 한 상품(링크 또는 상품명)은 한 행에만."""
         rows, used = [], set()
         for m in b["models"]:
             item = self.cat_match(b, m)
-            if not item or not item.get("productImage") or item["productUrl"] in used:
+            if not item or not item.get("productImage"):
                 continue
-            used.add(item["productUrl"])
+            ident = (item["productUrl"], self._norm(item["productName"]))
+            if ident[0] in used or ident[1] in used:
+                continue
+            used.update(ident)
             rows.append((m, item))
         return rows
 
