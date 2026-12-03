@@ -154,6 +154,25 @@ def is_main_unit(product, aliases=None, exclude=None, keep=()):
     return True
 
 
+def drop_reason(product, aliases, exclude, keep=()):
+    """is_main_unit 이 상품을 뺀 이유(로그용)."""
+    name = str(product.get("productName") or "")
+    if product.get("categoryName") != "가전디지털":
+        return f"카테고리 {product.get('categoryName')}"
+    try:
+        if float(product.get("productPrice") or 0) < MIN_PRICE:
+            return f"가격 {product.get('productPrice')}"
+    except (TypeError, ValueError):
+        return "가격 없음"
+    checked = name
+    for phrase in keep:
+        checked = checked.replace(phrase, " ")
+    hit = [w for w in (EXCLUDE_WORDS if exclude is None else exclude) if w in checked]
+    if hit:
+        return "제외어 " + ",".join(hit)
+    return "브랜드명 없음"
+
+
 def safe_url(url, hosts=None):
     """https 이고 (지정 시) 허용 호스트일 때만 그대로 반환."""
     try:
@@ -302,12 +321,18 @@ def load_products(brands, snapshot):
                         if is_main_unit(p, brand["aliases"], exclude, keep)]
                 live = [p for p in live if p["productUrl"]]
                 seen, uniq = set(), []
-                for p in live:  # 여러 검색어 결과에서 같은 상품은 한 번만
-                    if p["productUrl"] not in seen:
-                        seen.add(p["productUrl"])
-                        uniq.append(p)
+                for p in live:  # 여러 검색어 결과에서 같은 상품(주소 또는 이름)은 한 번만
+                    ident = (p["productUrl"], re.sub(r"\s+", "", p["productName"]))
+                    if ident[0] in seen or ident[1] in seen:
+                        continue
+                    seen.update(ident)
+                    uniq.append(p)
                 live = uniq
                 log(f"{slug}: API {len(raw)}건 → 필터 후 {len(live)}건")
+                if slug.startswith("stick-"):
+                    for p in raw:
+                        if not is_main_unit(p, brand["aliases"], exclude, keep):
+                            log(f"  제외: {str(p.get('productName'))[:60]} ({drop_reason(p, brand['aliases'], exclude, keep)})")
         if live:
             for p in live:
                 p["date"] = today
