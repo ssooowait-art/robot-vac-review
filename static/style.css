@@ -231,9 +231,12 @@ td .evi { font-size: 0.8rem; }
 .cat-cards a.no-shot { grid-template-columns: 1fr; }
 @media (min-width: 40rem) {
   .cat-tabs a { flex: none; min-width: 0; padding: 0.45rem 0.7rem; font-size: 1rem; }
-  .cat-cards { grid-template-columns: repeat(3, 1fr); }
+  .cat-cards { grid-template-columns: repeat(2, 1fr); }
   .cat-cards a { grid-template-columns: 1fr; align-items: start; }
   .cat-cards .shot-box { grid-row: auto; }
+  .cat-cards li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .cat-cards li:last-child:nth-child(odd) a { grid-template-columns: 160px minmax(0, 1fr); align-items: center; }
+  .cat-cards li:last-child:nth-child(odd) .shot-box { grid-row: span 2; }
 }
 @media (min-width: 48rem) {
   .table-wrap { width: min(56rem, calc(100vw - 2rem)); margin-left: calc((100% - min(56rem, calc(100vw - 2rem))) / 2); }
