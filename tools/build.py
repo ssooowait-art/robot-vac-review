@@ -879,7 +879,6 @@ class Site:
     def build_meta(self):
         (self.out / ".nojekyll").write_text("", encoding="utf-8")
         (self.out / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8")
-        (self.out / "google0a6afd1854dc5a84.html").write_text("google-site-verification: google0a6afd1854dc5a84.html", encoding="utf-8")
         (self.out / "robots.txt").write_text(
             f"User-agent: *\nAllow: /\n\nSitemap: {self.base}sitemap.xml\n", encoding="utf-8")
         urls = ""
