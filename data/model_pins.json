@@ -1,6 +1,6 @@
 {
   "note": "쿠팡 파트너스 API로 확인한 모델별 상품 스냅샷. API 검색에 그 모델이 없을 때 표·대표 사진 폴백으로만 씁니다.",
-  "updated": "2026-12-03",
+  "updated": "2026-12-04",
   "pins": {
     "roborock|S10 MaxV Ultra": {
       "model": "S10 MaxV Ultra",
@@ -235,6 +235,60 @@
       "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9101636757&itemId=26756161799&vendorItemId=93727120856&traceid=V0-153-da1f55b9ac2c0aaf&clickBeacon=46083eb0-eedb-11f1-bec0-750856aa75dd%7E3&requestid=20261203143456483319030361&token=31850C%7CMIXED&pt=1&slot=1",
       "isRocket": true,
       "checked": "2026-12-03"
+    },
+    "food-waste-reencle|RC-Easy100": {
+      "model": "RC-Easy100",
+      "productName": "린클 미생물 음식물 처리기 가정용, RC-Easy100, 크림 화이트",
+      "productPrice": 498000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/75263881920536-9883387d-b981-4adc-9870-9f0ccf00478e.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9174232499&itemId=27600679953&vendorItemId=94649355176&traceid=V0-153-4bb2c055f1abe194&clickBeacon=036d83d0-ef35-11f1-9bbb-a2ed357b396e%7E3&requestid=20261204011719421251002127&token=31850C%7CMIXED&pt=1&slot=1",
+      "isRocket": true,
+      "checked": "2026-12-04"
+    },
+    "food-waste-smartcara|SC-D0404-A": {
+      "model": "SC-D0404-A",
+      "productName": "스마트카라 블레이드X 그라나이트 화강암 건조 분쇄 음식물 처리기 5L 가정용, 라이트 베이지, SC-D0404-A",
+      "productPrice": 671300,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/05/27/18/3/d1459f71-b04e-4613-a5de-60ccb601b804.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9570839009&itemId=28565866537&vendorItemId=95510327697&traceid=V0-153-93aece5ab81beb7b&clickBeacon=05b8ac50-ef35-11f1-8f2e-f586582f2a4e%7E3&requestid=20261204011723268148836015&token=31850C%7CMIXED&pt=1&slot=1",
+      "isRocket": true,
+      "checked": "2026-12-04"
+    },
+    "food-waste-smartcara|SC-SA0201": {
+      "model": "SC-SA0201",
+      "productName": "스마트카라 스톤S 건조분쇄형 음식물처리기 가정용 2L, 그레이, SC-SA0201",
+      "productPrice": 400000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/03/10/17/2/3ff99dfc-6361-4edc-930e-bb9caf3ed049.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9426050061&itemId=28019798474&vendorItemId=94977024542&traceid=V0-153-5d79578c0e4879f8&clickBeacon=05b8ac50-ef35-11f1-84b0-8204c98a9efe%7E3&requestid=20261204011723268148836015&token=31850C%7CMIXED&pt=1&slot=3",
+      "isRocket": true,
+      "checked": "2026-12-04"
+    },
+    "food-waste-minix|MNFD-120G": {
+      "model": "MNFD-120G",
+      "productName": "미닉스 음식물 처리기 가정용 분쇄기 건조기 더플렌더 PRO MNFD-120G",
+      "productPrice": 596000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/1da4/857c61e5995c3c42e2053bdd4c30c1d664c6650d35bfb23f15a36e47e9f6.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9697007368&itemId=29005608163&vendorItemId=95933945734&traceid=V0-153-9033146261481dfc&requestid=20261204011731232278995539&token=31850C%7CMIXED&pt=0&slot=10",
+      "isRocket": false,
+      "checked": "2026-12-04"
+    },
+    "dishwasher-samsung|DW30FB300CW0": {
+      "model": "DW30FB300CW0",
+      "productName": "[삼성] 비스포크 카운터탑 식기세척기 6인용 DW30FB300CW0 화이트 (삼성기사님 배송설치)",
+      "productPrice": 639000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/6538/ef37e9b3af334399ffd2442b39770843e343a4eefcc92b67afc8a119de7e.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9710584031&itemId=29053633001&vendorItemId=95612846822&traceid=V0-153-53133497ac5832a3&requestid=20261204011748168240363410&token=31850C%7CGM&pt=0&slot=1",
+      "isRocket": false,
+      "checked": "2026-12-04"
+    },
+    "dryer-lg|RG19EN": {
+      "model": "RG19EN",
+      "productName": "[LG전자]엘지 오브제컬렉션 트롬 건조기 19kg RG19EN 네이처 베이지 인버터모터 전문기사님 방문설치 가정용 폐가전수거 가능",
+      "productPrice": 1329000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/a33f/8dfb5eb20c8d1bca0bbc2055f6c314b5796240b27961a9f3a796f116d020.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9813313107&itemId=29389563831&vendorItemId=96122691671&traceid=V0-153-eb48448c3d78ee1f&requestid=20261204011758272016582604&token=31850C%7CMIXED&pt=0&slot=5",
+      "isRocket": false,
+      "checked": "2026-12-04"
     }
   }
 }
