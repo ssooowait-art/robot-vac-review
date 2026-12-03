@@ -24,7 +24,7 @@ jobs:
         env:
           COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
           COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
-        run: python3 tools/build.py --out dist
+        run: python3 tools/build_categories.py --out dist
       - name: Merge model pins
         continue-on-error: true
         run: |

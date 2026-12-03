@@ -219,3 +219,22 @@ td .evi { font-size: 0.8rem; }
   .cat-tabs a { flex: none; min-width: 8rem; }
   .shot-strip.four { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ── 생활가전 카테고리 추가: 5개 탭, 카테고리 카드, 데스크톱 넓은 표 ── */
+.cat-tabs { flex-wrap: wrap; }
+.cat-tabs a { flex: 1 1 calc(33.333% - 0.35rem); min-width: 0; padding: 0.45rem 0.25rem; font-size: 0.9rem; }
+.cat-cards { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
+.cat-cards a { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0.25rem 0.75rem; align-items: center; text-decoration: none; color: var(--text); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.6rem; background: var(--surface); }
+.cat-cards .shot-box { grid-row: span 2; }
+.cat-cards strong { font-size: 1rem; }
+.cat-cards span.cat-line { font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+.cat-cards a.no-shot { grid-template-columns: 1fr; }
+@media (min-width: 40rem) {
+  .cat-tabs a { flex: none; min-width: 7.5rem; padding: 0.45rem 0.75rem; font-size: 1rem; }
+  .cat-cards { grid-template-columns: repeat(3, 1fr); }
+  .cat-cards a { grid-template-columns: 1fr; align-items: start; }
+  .cat-cards .shot-box { grid-row: auto; }
+}
+@media (min-width: 48rem) {
+  .table-wrap { width: min(56rem, calc(100vw - 2rem)); margin-left: calc((100% - min(56rem, calc(100vw - 2rem))) / 2); }
+}
