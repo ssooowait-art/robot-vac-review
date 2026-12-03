@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""dist 를 로컬 서버로 띄워 홈·식기세척기 LG·음식물처리기 허브를 390px, 1280px 로 찍는다.
+
+사용: python3 tools/screenshots.py dist docs/screenshots   (GitHub Actions 에서 실행)
+"""
+import functools
+import http.server
+import sys
+import threading
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+PAGES = [("home", "index.html"), ("dw-lg", "dishwasher/brands/lg.html"), ("food-waste", "food-waste.html")]
+WIDTHS = [(390, 844), (1280, 900)]
+
+
+def main():
+    dist, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2])
+    out.mkdir(parents=True, exist_ok=True)
+    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(dist))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_port}/"
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for w, h in WIDTHS:
+            page = browser.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
+            for name, path in PAGES:
+                page.goto(base + path, wait_until="networkidle")
+                page.evaluate("document.querySelectorAll('img[loading=lazy]').forEach(i => i.loading = 'eager')")
+                page.wait_for_load_state("networkidle")
+                page.wait_for_function("[...document.images].every(i => i.complete)", timeout=30000)
+                broken = page.evaluate("[...document.images].filter(i => !i.naturalWidth).length")
+                target = out / f"{name}-{w}.png"
+                page.screenshot(path=str(target), full_page=True)
+                print(f"[shots] {target} (깨진 이미지 {broken}개)", flush=True)
+        browser.close()
+    server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

@@ -238,3 +238,6 @@ td .evi { font-size: 0.8rem; }
 @media (min-width: 48rem) {
   .table-wrap { width: min(56rem, calc(100vw - 2rem)); margin-left: calc((100% - min(56rem, calc(100vw - 2rem))) / 2); }
 }
+@media (max-width: 39.99rem) {
+  .table-wrap td:empty { display: none; }
+}

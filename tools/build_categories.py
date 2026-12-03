@@ -207,6 +207,11 @@ class CategorySite(build.Site):
     # ───────────── 모델·사진 ─────────────
 
     @staticmethod
+    def alt(*parts):
+        """사진 alt: 빈 조각은 빼고 이어 붙인다(두 칸 공백 방지)."""
+        return " ".join(str(x).strip() for x in parts if str(x or "").strip()) + " 제품 사진"
+
+    @staticmethod
     def label(m):
         return m.get("label") or m["model"]
 
@@ -283,7 +288,7 @@ class CategorySite(build.Site):
         cards = ""
         for b in hub["brands"]:
             url, label, _, _ = self.cat_pick(b)
-            box = self.img(url, f'{b["name"]} {label or hub["name"]} 제품 사진', "shot", 160)
+            box = self.img(url, self.alt(b["name"], label or hub["name"]), "shot", 160)
             cards += (
                 f'<li><a href="{root}{hub["slug"]}/brands/{b["slug"]}">'
                 + (f'<span class="shot-box">{box}</span>' if box else "")
@@ -301,7 +306,7 @@ class CategorySite(build.Site):
         rows = []
         for b in hub["brands"]:
             url, label, m, item = self.cat_pick(b)
-            thumb = self.img(url, f'{b["name"]} {label or hub["name"]} 제품 사진', "tbl-thumb", 40)
+            thumb = self.img(url, self.alt(b["name"], label or hub["name"]), "tbl-thumb", 40)
             model = "—"
             if m:
                 date = item.get("date") or self.products[b["key"]]["date"]
@@ -347,7 +352,7 @@ class CategorySite(build.Site):
 
         url, label, _, _ = self.cat_pick(b)
         if url:
-            hero_alt = f'{b["name"]} {label or hub["name"]} 제품 사진'
+            hero_alt = self.alt(b["name"], label or hub["name"])
             body += (
                 '<div class="hero-top"><figure class="hero-shot">'
                 f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False)}</a>'
@@ -362,12 +367,16 @@ class CategorySite(build.Site):
         date = self.products[key]["date"]
         rows = []
         for m, item in found:
-            thumb = self.img(item["productImage"], f'{b["name"]} {self.label(m)} 제품 사진', "tbl-thumb", 40)
-            rows.append([thumb + e(self.label(m)), self.price_cell(item), e(m.get("kind", "")), e(m.get("memo", ""))])
+            thumb = self.img(item["productImage"], self.alt(b["name"], self.label(m)), "tbl-thumb", 40)
+            row = [thumb + e(self.label(m)), self.price_cell(item), e(m.get("kind", ""))]
+            rows.append(row + [e(m.get("memo", ""))])
+        show_memo = any(m.get("memo") for m, _ in found)
+        if not show_memo:
+            rows = [r[:-1] for r in rows]
         if rows:
-            inner = table(["모델", f"쿠팡 가격({date} 확인)", "방식·용량", "메모"], rows,
-                          f'{b["name"]} 모델별 가격')
-            inner += ('<p class="note">방식과 용량은 제조사 표기, 리뷰 수는 쿠팡에서 본 숫자예요. '
+            heads = ["모델", f"쿠팡 가격({date} 확인)", "방식·용량"] + (["메모"] if show_memo else [])
+            inner = table(heads, rows, f'{b["name"]} 모델별 가격')
+            inner += ('<p class="note">방식과 용량은 제조사 표기와 쿠팡 상품명 기준이에요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
         else:
             inner = '<p class="note">쿠팡에서 사진까지 확인된 모델이 아직 없어요.</p>'
@@ -395,8 +404,12 @@ class CategorySite(build.Site):
     def home_cat_section(self):
         cards = ""
         for hub in self.cats:
-            pick = next((p for p in (self.cat_pick(b) for b in hub["brands"]) if p[0]), None)
-            box = self.img(pick[0], f'{hub["name"]} {pick[1]} 제품 사진', "shot", 160) if pick else ""
+            box = ""
+            for b in hub["brands"]:
+                url, label, _, _ = self.cat_pick(b)
+                if url:
+                    box = self.img(url, self.alt(hub["name"], label or b["name"]), "shot", 160)
+                    break
             cls = "" if box else ' class="no-shot"'
             cards += (f'<li><a href="{hub["slug"]}"{cls}>'
                       + (f'<span class="shot-box">{box}</span>' if box else "")
