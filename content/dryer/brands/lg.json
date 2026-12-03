@@ -23,17 +23,17 @@
   "models": [
     {
       "model": "트롬 건조기 20kg",
-      "kind": "—",
+      "kind": "20kg",
       "memo": ""
     },
     {
       "model": "RG20WN",
-      "kind": "—",
+      "kind": "20kg",
       "memo": ""
     },
     {
       "model": "트롬 건조기 19kg",
-      "kind": "—",
+      "kind": "19kg",
       "memo": ""
     }
   ],

@@ -24,17 +24,17 @@
   "models": [
     {
       "model": "DV21DG8600BE",
-      "kind": "—",
+      "kind": "21kg",
       "memo": ""
     },
     {
       "model": "DV17T8520BV",
-      "kind": "—",
+      "kind": "17kg",
       "memo": ""
     },
     {
       "model": "9kg",
-      "kind": "—",
+      "kind": "9kg",
       "memo": ""
     }
   ],

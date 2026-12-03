@@ -25,17 +25,17 @@
   "models": [
     {
       "model": "DUE1BGL1E",
-      "kind": "—",
+      "kind": "12인용, 빌트인",
       "memo": ""
     },
     {
       "model": "DUE2BGE",
-      "kind": "—",
+      "kind": "12인용, 빌트인",
       "memo": ""
     },
     {
       "model": "DUE5BGL1E",
-      "kind": "—",
+      "kind": "14인용, 빌트인, 트루스팀",
       "memo": ""
     }
   ],

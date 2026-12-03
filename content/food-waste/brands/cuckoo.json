@@ -24,17 +24,17 @@
   "models": [
     {
       "model": "에코웨일 큐브",
-      "kind": "건조분쇄식",
+      "kind": "건조분쇄식 2L",
       "memo": ""
     },
     {
       "model": "에코웨일 메가",
-      "kind": "건조분쇄식",
+      "kind": "건조분쇄식 3L",
       "memo": ""
     },
     {
       "model": "CFD-EFF201DCNW",
-      "kind": "건조분쇄식",
+      "kind": "건조분쇄식 2L",
       "memo": ""
     }
   ],
