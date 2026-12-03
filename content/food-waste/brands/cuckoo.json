@@ -7,7 +7,10 @@
   ],
   "keyword": "쿠쿠 음식물처리기",
   "extra_keywords": [
-    "쿠쿠 에코웨일 음식물처리기"
+    "쿠쿠 에코웨일 음식물처리기",
+    "쿠쿠 에코웨일 큐브",
+    "쿠쿠 에코웨일 메가",
+    "쿠쿠 CFD-EFF201DCNW"
   ],
   "kind": "건조분쇄식",
   "title": "쿠쿠 음식물처리기 사지 마세요!! 필터는 싸도 자주 갈아야 해요",
@@ -20,20 +23,19 @@
   "rating_none": "별점 분포는 못 셌어요. 불만은 사용기, 리뷰, 기사에서 가져왔어요.",
   "models": [
     {
-      "model": "CFD-ENL201DCGW",
+      "model": "에코웨일 큐브",
       "kind": "건조분쇄식",
-      "memo": "쿠팡 리뷰 2,439건"
+      "memo": ""
     },
     {
-      "model": "CFD-ENL301DCGW",
+      "model": "에코웨일 메가",
       "kind": "건조분쇄식",
-      "memo": "쿠팡 리뷰 193건"
+      "memo": ""
     },
     {
-      "model": "CFD-FNL201DCGW",
-      "label": "큐브 2L CFD-FNL201DCGW",
-      "kind": "건조분쇄식 2L",
-      "memo": "쿠팡 리뷰 700건"
+      "model": "CFD-EFF201DCNW",
+      "kind": "건조분쇄식",
+      "memo": ""
     }
   ],
   "top_title": "후기에서 반복된 불만",

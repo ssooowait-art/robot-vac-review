@@ -210,11 +210,34 @@ class CategorySite(build.Site):
     def label(m):
         return m.get("label") or m["model"]
 
+    def unit_ok(self, model, item):
+        """숫자로 시작하는 토큰(9kg, 20kg)은 상품명에 단어로 있어야 한다(19kg 의 9kg 방지)."""
+        words = " ".join(self._words(item["productName"]))
+        return all(re.search(rf"(?<![0-9a-z]){re.escape(w)}(?![0-9a-z])", words)
+                   for w in self._words(model) if w[:1].isdigit())
+
+    def cat_match(self, b, m):
+        """모델 행의 상품(검색 결과 → 핀). 숫자 단위 토큰은 단어로 맞아야 한다."""
+        item = self.model_match(b["key"], m["model"])
+        if item and not self.unit_ok(m["model"], item):
+            # 단위가 단어로 맞는 상품만 남겨 같은 매칭을 한 번 더
+            data = self.products[b["key"]]
+            keep = data["items"]
+            data["items"] = [x for x in keep if self.unit_ok(m["model"], x)]
+            try:
+                item = self.search_match(b["key"], m["model"])
+            finally:
+                data["items"] = keep
+            if not item:
+                pin = self.pin_for(b["key"], m["model"])
+                item = pin if pin and self.unit_ok(m["model"], pin) else None
+        return item
+
     def cat_rows(self, b):
         """사진이 확인된 모델만 (모델 dict, 상품). 한 상품은 한 행에만."""
         rows, used = [], set()
         for m in b["models"]:
-            item = self.model_match(b["key"], m["model"])
+            item = self.cat_match(b, m)
             if not item or not item.get("productImage") or item["productUrl"] in used:
                 continue
             used.add(item["productUrl"])
@@ -395,12 +418,13 @@ class CategorySite(build.Site):
         today = datetime.now(KST).strftime("%Y-%m-%d")
         for b in self.cat_brands:
             for m in b["models"]:
-                item = self.search_match(b["key"], m["model"])
-                if item:
-                    source = self.products[b["key"]]["source"]
+                item = self.cat_match(b, m)
+                if not item:
+                    source = "none"
+                elif self.is_pin(item):
+                    source = "pin"
                 else:
-                    item = self.pin_for(b["key"], m["model"])
-                    source = "pin" if item else "none"
+                    source = self.products[b["key"]]["source"]
                 item = item or {}
                 rows.append({
                     "brand": b["key"], "model": m["model"], "source": source,

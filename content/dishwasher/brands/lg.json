@@ -8,7 +8,10 @@
   "keyword": "LG 식기세척기 12인용",
   "extra_keywords": [
     "LG 디오스 식기세척기 14인용",
-    "LG 디오스 오브제컬렉션 식기세척기"
+    "LG 디오스 오브제컬렉션 식기세척기",
+    "LG 식기세척기 DUE1BGL1E",
+    "LG 식기세척기 DUE2BGE",
+    "LG 식기세척기 DUE5BGL1E"
   ],
   "kind": "12·14인용",
   "title": "LG 식기세척기 사지 마세요!! 설치비 10~35만원 따로 나와요",
@@ -21,19 +24,19 @@
   "rating_none": "별점 분포는 못 셌어요. 불만은 사용기, 리뷰, 기사에서 가져왔어요.",
   "models": [
     {
-      "model": "DUE1BGLE",
-      "kind": "12인용",
-      "memo": "쿠팡 리뷰 1,481건"
+      "model": "DUE1BGL1E",
+      "kind": "—",
+      "memo": ""
     },
     {
-      "model": "DUB61TBE",
-      "kind": "12인용",
-      "memo": "쿠팡 리뷰 18건"
+      "model": "DUE2BGE",
+      "kind": "—",
+      "memo": ""
     },
     {
-      "model": "DUE5BGL2E",
-      "kind": "14인용",
-      "memo": "쿠팡 리뷰 865건"
+      "model": "DUE5BGL1E",
+      "kind": "—",
+      "memo": ""
     }
   ],
   "top_title": "후기에서 반복된 불만",

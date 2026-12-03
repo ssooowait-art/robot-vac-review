@@ -8,7 +8,8 @@
   "keyword": "LG 건조기 20kg",
   "extra_keywords": [
     "LG 트롬 건조기 19kg",
-    "LG 건조기 16kg"
+    "LG 건조기 16kg",
+    "LG 트롬 건조기 RG20WN"
   ],
   "kind": "19~20kg",
   "title": "LG 건조기 사지 마세요!! 콘덴서 냄새 얘기, 그래서 10년 보증",
@@ -21,14 +22,19 @@
   "rating_none": "별점 분포는 못 셌어요. 불만은 사용기, 리뷰, 기사에서 가져왔어요.",
   "models": [
     {
-      "model": "RD20GNG",
-      "kind": "20kg",
-      "memo": "쿠팡 리뷰 2,817건"
+      "model": "트롬 건조기 20kg",
+      "kind": "—",
+      "memo": ""
     },
     {
-      "model": "RG19EN",
-      "kind": "19kg",
-      "memo": "쿠팡 리뷰 1,105건"
+      "model": "RG20WN",
+      "kind": "—",
+      "memo": ""
+    },
+    {
+      "model": "트롬 건조기 19kg",
+      "kind": "—",
+      "memo": ""
     }
   ],
   "top_title": "후기에서 반복된 불만",
