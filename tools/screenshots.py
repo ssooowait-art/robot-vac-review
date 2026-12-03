@@ -33,9 +33,14 @@ def main():
                 page.wait_for_load_state("networkidle")
                 page.wait_for_function("[...document.images].every(i => i.complete)", timeout=30000)
                 broken = page.evaluate("[...document.images].filter(i => !i.naturalWidth).length")
+                tabs = page.evaluate(
+                    "(() => { const a = [...document.querySelectorAll('.cat-tabs a')];"
+                    " return [a.length, new Set(a.map(x => Math.round(x.getBoundingClientRect().top))).size,"
+                    " document.documentElement.scrollWidth]; })()")
                 target = out / f"{name}-{w}.png"
                 page.screenshot(path=str(target), full_page=True)
-                print(f"[shots] {target} (깨진 이미지 {broken}개)", flush=True)
+                print(f"[shots] {target} (깨진 이미지 {broken}개, 탭 {tabs[0]}개 {tabs[1]}줄, "
+                      f"페이지 폭 {tabs[2]}px)", flush=True)
         browser.close()
     server.shutdown()
 
