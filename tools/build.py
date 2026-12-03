@@ -1187,6 +1187,8 @@ def main():
         rows = site.stick_rows(b)
         got = {m["model"]: it for m, it in rows}
         log(f"무선 모델 사진 {b['slug']}: {len(rows)}/{len(b['models'])}")
+        for it in site.products[b["key"]]["items"]:
+            log(f"  후보: {it['productName'][:70]}")
         for m in b["models"]:
             it = got.get(m["model"])
             log(f"  {'O' if it else 'X'} {m['model']} → {it['productName'][:40] if it else '(사진 없음, 표에서 뺌)'}")
