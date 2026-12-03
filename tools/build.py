@@ -28,6 +28,8 @@ CONTENT = ROOT / "content"
 TEMPLATES = ROOT / "templates"
 STATIC = ROOT / "static"
 SNAPSHOT = ROOT / "data" / "products.json"
+PINS = ROOT / "data" / "model_pins.json"
+PIN_LPTAG = "AF1698500"
 
 GATEWAY = "https://api-gateway.coupang.com"
 SEARCH_PATH = "/v2/providers/affiliate_open_api/apis/openapi/v1/products/search"
@@ -190,6 +192,73 @@ def safe_url(url, hosts=None):
     ):
         return ""
     return str(url)
+
+
+# ───────────────────── 모델별 핀(폴백 스냅샷) ─────────────────────
+
+def _host_ok(url, host):
+    try:
+        parsed = urllib.parse.urlparse(str(url or ""))
+    except ValueError:
+        return None
+    h = parsed.hostname or ""
+    if parsed.scheme != "https" or not (h == host or h.endswith("." + host)):
+        return None
+    return parsed
+
+
+def pin_problem(key, pin):
+    """핀 항목이 쓸 수 없으면 이유, 쓸 수 있으면 None."""
+    if not isinstance(pin, dict) or str(key).count("|") != 1:
+        return "형식 오류"
+    if not _host_ok(pin.get("productImage"), "coupangcdn.com"):
+        return "productImage 호스트가 coupangcdn.com 아님"
+    parsed = _host_ok(pin.get("productUrl"), "link.coupang.com")
+    if not parsed or parsed.hostname != "link.coupang.com":
+        return "productUrl 호스트가 link.coupang.com 아님"
+    if PIN_LPTAG not in urllib.parse.parse_qs(parsed.query).get("lptag", []):
+        return f"productUrl 에 lptag={PIN_LPTAG} 없음"
+    try:
+        if int(float(pin.get("productPrice") or 0)) <= 0:
+            return "productPrice 0 이하"
+    except (TypeError, ValueError):
+        return "productPrice 숫자 아님"
+    if not str(pin.get("productName") or "").strip():
+        return "productName 없음"
+    return None
+
+
+def load_pins(path=PINS):
+    """data/model_pins.json → {"브랜드키|모델": 상품 dict}. 파일이 없거나 비어도 빈 dict."""
+    try:
+        data = load_json(path)
+    except FileNotFoundError:
+        log("모델 핀: 파일 없음 → 핀 없이 빌드")
+        return {}
+    except (OSError, ValueError) as err:
+        log(f"모델 핀: 읽기 실패 ({type(err).__name__}) → 핀 없이 빌드")
+        return {}
+    raw = data.get("pins") if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        raw = {}
+    default_date = str(data.get("updated") or "") if isinstance(data, dict) else ""
+    pins = {}
+    for key, pin in raw.items():
+        why = pin_problem(key, pin)
+        if why:
+            log(f"모델 핀 제외: {key} — {why}")
+            continue
+        pins[key] = {
+            "model": key.split("|", 1)[1],
+            "productName": str(pin["productName"]).strip(),
+            "productPrice": int(float(pin["productPrice"])),
+            "productImage": str(pin["productImage"]),
+            "productUrl": str(pin["productUrl"]),
+            "isRocket": bool(pin.get("isRocket")),
+            "date": str(pin.get("date") or pin.get("checked") or default_date),
+        }
+    log(f"모델 핀: {len(pins)}/{len(raw)}건 사용")
+    return pins
 
 
 # ───────────────────── 상품 이미지 경량화 ─────────────────────
@@ -460,6 +529,7 @@ class Site:
         self.snapshot = load_json(SNAPSHOT)
         self.products = load_products(self.brands + self.stick_brands, self.snapshot)
         lighten_images(self.products)
+        self.pins = load_pins()
         self.pages = []  # sitemap 용 경로
         self.page_dates = {}
         self.home = load_json(CONTENT / "home.json")
@@ -685,6 +755,23 @@ class Site:
 
     def model_match(self, slug, model, group=None):
         """모델에 맞는 상품(dict) 또는 None. 다른 모델 사진으로 대체하지 않는다.
+
+        검색 결과에 없으면 data/model_pins.json 의 그 모델 핀으로 폴백한다.
+        핀은 표 썸네일·대표 사진·가격 표시에만 쓰고 후기 문장에는 쓰지 않는다.
+        """
+        item = self.search_match(slug, model, group)
+        return item if item else self.pin_for(slug, model, group)
+
+    def pin_for(self, slug, model, group=None):
+        """핀 키는 "브랜드키|content models[i].model". 무선은 match 대신 표시 이름(group)으로도 찾는다."""
+        names = [model] + ([group.split(":", 1)[1]] if group else [])
+        return next((self.pins[f"{slug}|{n}"] for n in names if f"{slug}|{n}" in self.pins), None)
+
+    def is_pin(self, item):
+        return any(item is p for p in self.pins.values())
+
+    def search_match(self, slug, model, group=None):
+        """검색 결과(API 또는 스냅샷)에서만 찾은 상품 또는 None.
 
         group 을 주면(무선청소기) 상품명에서 가장 길게 일치한 이름이 그 묶음일 때 같은 모델로 본다.
         """
@@ -1157,7 +1244,10 @@ class Site:
             extra = [f"{lab} {m[k]}" for k, lab in cols if (k, lab) not in keep and self.known(m.get(k))]
             if self.known(m.get("spec")):
                 extra.append(m["spec"])
-            rows.append([thumb + e(m["model"]), won(item["productPrice"])]
+            price = won(item["productPrice"])
+            if self.is_pin(item) and item.get("date"):
+                price += f' ({e(item["date"])})'
+            rows.append([thumb + e(m["model"]), price]
                         + [e(m[k]) for k, _ in keep] + [e(", ".join(extra))])
         date = self.products[key]["date"]
         if rows:
@@ -1242,6 +1332,45 @@ class Site:
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             f"{urls}</urlset>\n", encoding="utf-8")
 
+    def build_pins(self):
+        """dist/_pins.json: 로봇·무선 모든 브랜드 모델 표 행의 사진 출처와 상품 스냅샷."""
+        today = datetime.now(KST).strftime("%Y-%m-%d")
+        rows = []
+        for b in self.brands + self.stick_brands:
+            slug = b["key"]
+            stick = slug.startswith("stick-")
+            for m in b["models"]:
+                args = (m.get("match") or m["model"], self._group(m)) if stick else (m["model"],)
+                item = self.search_match(slug, *args)
+                if item:
+                    source = self.products[slug]["source"]
+                else:
+                    item = self.pin_for(slug, *args)
+                    source = "pin" if item else "none"
+                if not item and self.products[slug]["source"] == "snapshot":
+                    # 스냅샷 빌드: 사진이 없어도 스냅샷에 그 모델 상품이 있으면 그대로 기록
+                    seed = next((x for x in self.snapshot["brands"].get(slug, [])
+                                 if x.get("model") == m["model"]), None)
+                    if seed:
+                        item = {**normalize(seed), "date": self.snapshot["snapshot_date"]}
+                        source = "snapshot"
+                item = item or {}
+                rows.append({
+                    "brand": slug,
+                    "model": m["model"],
+                    "source": source,
+                    "productName": item.get("productName"),
+                    "productPrice": item.get("productPrice"),
+                    "productImage": item.get("productImage"),
+                    "productUrl": item.get("productUrl"),
+                    "isRocket": item.get("isRocket"),
+                    "checked": (item.get("date") or today) if item else today,
+                })
+        (self.out / "_pins.json").write_text(
+            json.dumps({"generated": today, "rows": rows}, ensure_ascii=False, indent=1) + "\n",
+            encoding="utf-8")
+        return rows
+
     def build(self):
         self.build_static()
         self.build_home()
@@ -1255,6 +1384,7 @@ class Site:
             self.build_stick_brand(b)
         self.build_404()
         self.build_meta()
+        self.build_pins()
 
 
 def main():
