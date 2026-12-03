@@ -267,9 +267,9 @@ class CategorySite(build.Site):
         rest = [x for x in self.products[b["key"]]["items"] if id(x) not in used and x.get("productImage")]
         return first + rest
 
-    def price_cell(self, item):
+    def price_cell(self, item, shown_date=None):
         price = won(item["productPrice"])
-        if self.is_pin(item) and item.get("date"):
+        if self.is_pin(item) and item.get("date") and item["date"] != shown_date:
             price += f' ({e(item["date"])})'
         return price
 
@@ -310,7 +310,7 @@ class CategorySite(build.Site):
             model = "—"
             if m:
                 date = item.get("date") or self.products[b["key"]]["date"]
-                model = (f'{e(label)}<br><span class="note">{self.price_cell(item)}, '
+                model = (f'{e(label)}<br><span class="note">{self.price_cell(item, date)}, '
                          f'쿠팡 {e(date)} 확인</span>')
             rows.append([f'{thumb}<a href="{cat}/brands/{b["slug"]}">{e(b["name"])}</a>', model,
                          e(m["kind"] if m else b["kind"]), e(b["rep"])])
@@ -368,7 +368,7 @@ class CategorySite(build.Site):
         rows = []
         for m, item in found:
             thumb = self.img(item["productImage"], self.alt(b["name"], self.label(m)), "tbl-thumb", 40)
-            row = [thumb + e(self.label(m)), self.price_cell(item), e(m.get("kind", ""))]
+            row = [thumb + e(self.label(m)), self.price_cell(item, date), e(m.get("kind", ""))]
             rows.append(row + [e(m.get("memo", ""))])
         show_memo = any(m.get("memo") for m, _ in found)
         if not show_memo:
@@ -387,7 +387,7 @@ class CategorySite(build.Site):
         co = b["costs"]
         body += self.section(
             "cost-h", co.get("title", "비용과 AS"),
-            table(["항목", "금액", "어디서, 언제"], [[e(x) for x in r] for r in co["rows"]],
+            table(co.get("heads", ["항목", "금액", "어디서, 언제"]), [[e(x) for x in r] for r in co["rows"]],
                   f'{b["name"]} {co.get("title", "비용과 AS")}'), co.get("intro", ""))
         if b.get("more"):
             body += self.section("x-h", "그 밖에 눈에 걸린 것", self.evi_list(b["more"]))

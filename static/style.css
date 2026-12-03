@@ -230,7 +230,7 @@ td .evi { font-size: 0.8rem; }
 .cat-cards span.cat-line { font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
 .cat-cards a.no-shot { grid-template-columns: 1fr; }
 @media (min-width: 40rem) {
-  .cat-tabs a { flex: none; min-width: 7.5rem; padding: 0.45rem 0.75rem; font-size: 1rem; }
+  .cat-tabs a { flex: none; min-width: 0; padding: 0.45rem 0.7rem; font-size: 1rem; }
   .cat-cards { grid-template-columns: repeat(3, 1fr); }
   .cat-cards a { grid-template-columns: 1fr; align-items: start; }
   .cat-cards .shot-box { grid-row: auto; }
