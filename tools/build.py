@@ -456,6 +456,7 @@ class Site:
         self.products = load_products(self.brands + self.stick_brands, self.snapshot)
         lighten_images(self.products)
         self.pages = []  # sitemap 용 경로
+        self.page_dates = {}
         self.home = load_json(CONTENT / "home.json")
         self._token_cache = {}
         self.asset_ver = ""
@@ -496,6 +497,7 @@ class Site:
 
     def write_page(self, path, title, description, body, ld=None, og_type="article",
                    breadcrumb=None, category="robot"):
+        updated = self.updated_for(category)
         depth = path.count("/")
         root = "../" * depth
         canonical = self.base + url_of(path)
@@ -524,7 +526,7 @@ class Site:
             asset_ver=self.asset_ver,
             nav=self.nav(root, path, category),
             tabs=self.tabs(root, category),
-            updated=e(self.cfg["updated"]),
+            updated=e(updated),
             content=body,
             disclosure=DISCLOSURE,
             jsonld="\n".join(jsonld(x) for x in ld_items),
@@ -534,26 +536,31 @@ class Site:
         target.write_text(page, encoding="utf-8")
         if path != "404.html":
             self.pages.append(path)
+            self.page_dates[path] = updated
 
-    def article_ld(self, title, description, path):
+    def updated_for(self, category):
+        return self.stick.get("updated", self.cfg["updated"]) if category == "stick" else self.cfg["updated"]
+
+    def article_ld(self, title, description, path, category="robot"):
         return {
             "@context": "https://schema.org",
             "@type": "Article",
             "headline": title,
             "description": description,
             "inLanguage": "ko",
-            "dateModified": self.cfg["updated"],
-            "datePublished": self.cfg["updated"],
+            "dateModified": self.updated_for(category),
+            "datePublished": self.updated_for(category),
             "mainEntityOfPage": self.base + url_of(path),
             "author": {"@type": "Organization", "name": self.cfg["name"]},
             "publisher": {"@type": "Organization", "name": self.cfg["name"]},
         }
 
-    def header(self, h1, lead):
+    def header(self, h1, lead, updated=None):
+        updated = updated or self.cfg["updated"]
         return (
             f"<h1>{e(h1)}</h1>\n"
-            f'<p class="updated">최종 업데이트: <time datetime="{e(self.cfg["updated"])}">'
-            f'{e(self.cfg["updated"])}</time></p>\n'
+            f'<p class="updated">최종 업데이트: <time datetime="{e(updated)}">'
+            f'{e(updated)}</time></p>\n'
             f'<p class="lead">{e(lead)}</p>\n'
         )
 
@@ -979,13 +986,33 @@ class Site:
             rows.append((m, item))
         return rows
 
-    def stick_pick(self, b):
-        """(사진 URL, 표시 이름, 모델 dict 또는 None): 사진 있는 첫 모델, 없으면 대표 상품."""
+    @staticmethod
+    def known(v):
+        return bool(v) and v.strip() not in ("—", "-")
+
+    def stick_rep(self, b):
+        """대표 모델 (모델 dict, 상품): 사진이 있고 무게까지 아는 첫 모델, 없으면 사진 있는 첫 모델."""
         rows = self.stick_rows(b)
-        if rows:
-            m, item = rows[0]
+        for m, item in rows:
+            if self.known(m.get("weight")):
+                return m, item
+        return rows[0] if rows else (None, None)
+
+    def stick_pick(self, b):
+        """(사진 URL, 표시 이름, 모델 dict 또는 None): 대표 모델, 없으면 검색 첫 상품."""
+        m, item = self.stick_rep(b)
+        if m:
             return item["productImage"], m["model"], m
         return self.brand_shot(b["key"]), self.item_label(b["key"]), None
+
+    def stick_items(self, b):
+        """제품 카드 순서: 대표 모델 → 표의 다른 모델 → 나머지 검색 상품."""
+        rep_m, rep_item = self.stick_rep(b)
+        first = [rep_item] if rep_item else []
+        rows = [it for _, it in self.stick_rows(b) if it is not rep_item]
+        used = {id(x) for x in first + rows}
+        rest = [x for x in self.products[b["key"]]["items"] if id(x) not in used]
+        return first + rows + rest
 
     def stick_rating_html(self, b):
         r = b.get("rating")
@@ -1023,23 +1050,26 @@ class Site:
         c = self.stick
         path = "stick-vac.html"
         body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 무선청소기</nav>'
-        body += self.header(c["h1"], c["lead"])
+        body += self.header(c["h1"], c["lead"], self.updated_for("stick"))
         body += self.section("card-h", c["cards_title"], self.stick_cards(""))
 
+        picks = [(b, *self.stick_pick(b)) for b in self.stick_brands]
+        show_weight = all(m and self.known(m.get("weight")) for _, _, _, m in picks)
         rows = []
-        for b in self.stick_brands:
-            url, label, m = self.stick_pick(b)
+        for b, url, label, m in picks:
             thumb = self.img(url, f'{b["name"]} {label} 제품 사진', "tbl-thumb", 40)
-            r = b.get("rating")
-            score = f'{e(r["source_short"])} 평균 {e(r["avg"])}' if r else "—"
-            rows.append([
-                f'{thumb}<a href="stick-vac/brands/{b["slug"]}">{e(b["name"])}</a>',
-                e(label), e(m["weight"]) if m else "—", score, e(b["rep"]),
-            ])
+            row = [f'{thumb}<a href="stick-vac/brands/{b["slug"]}">{e(b["name"])}</a>', e(label)]
+            if show_weight:
+                row.append(e(m["weight"]))
+            row.append(e(b["rep"]))
+            rows.append(row)
+        heads = ["브랜드", "대표 모델"] + (["무게(제조사 표기)"] if show_weight else []) + ["제일 많이 나온 불만"]
+        rated = [f'{b["name"]}({b["rating"]["source_short"]}, 평균 {b["rating"]["avg"]})'
+                 for b in self.stick_brands if b.get("rating")]
+        score_note = (f'<p class="note">후기 별점은 {", ".join(rated)}만 셌어요.</p>' if rated else "")
         body += self.section(
             "cmp-h", c["compare_title"],
-            table(["브랜드", "대표 모델", "무게(제조사 표기)", "후기 별점", "제일 많이 나온 불만"],
-                  rows, "무선청소기 브랜드 비교"),
+            table(heads, rows, "무선청소기 브랜드 비교") + score_note,
             c["compare_intro"])
 
         cards = "".join(
@@ -1051,19 +1081,18 @@ class Site:
         rows = [[e(x) for x in r] for r in ba["rows"]]
         body += self.section(
             "bat-h", ba["title"],
-            table(["브랜드", "정품 배터리 1개", "AS 방식", "보증"], rows, "브랜드별 배터리값과 AS")
+            table(["브랜드", "정품 배터리 1개", "AS 방식"], rows, "브랜드별 배터리값과 AS")
             + f'<p class="note">{e(ba["note"])}</p>', ba["intro"])
 
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(c["dont_buy"]))
 
-        picks = [self.products[b["key"]]["items"][0] for b in self.stick_brands
-                 if self.products[b["key"]]["items"]]
+        picks = [self.stick_items(b)[0] for b in self.stick_brands if self.stick_items(b)]
         sources = {self.products[b["key"]]["source"] for b in self.stick_brands}
         dates = sorted({self.products[b["key"]]["date"] for b in self.stick_brands})
         body += product_block(c["products_heading"], c["products_intro"], picks, "",
                               dates[0], "api" if sources == {"api"} else "snapshot")
         self.write_page(path, c["title"], c["description"], body,
-                        [self.article_ld(c["title"], c["description"], path)],
+                        [self.article_ld(c["title"], c["description"], path, "stick")],
                         breadcrumb=[("홈", ""), ("무선청소기", path)], category="stick")
 
     def build_stick_brand(self, b):
@@ -1072,7 +1101,7 @@ class Site:
         root = "../../"
         body = (f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › '
                 f'<a href="{root}stick-vac">무선청소기</a> › {e(b["name"])}</nav>')
-        body += self.header(b["h1"], b["tagline"])
+        body += self.header(b["h1"], b["tagline"], self.updated_for("stick"))
 
         url, label, _ = self.stick_pick(b)
         if url:
@@ -1087,19 +1116,25 @@ class Site:
         else:
             body += self.stick_rating_html(b)
 
+        found = self.stick_rows(b)
+        cols = [("weight", "무게"), ("battery", "사용시간")]
+        keep = [(k, lab) for k, lab in cols if found and all(self.known(m.get(k)) for m, _ in found)]
         rows = []
-        for m, item in self.stick_rows(b):
+        for m, item in found:
             thumb = self.img(item["productImage"], f'{b["name"]} {m["model"]} 제품 사진', "tbl-thumb", 40)
-            rows.append([thumb + e(m["model"]), won(item["productPrice"]),
-                         e(m["weight"]), e(m["battery"]), e(m["spec"])])
+            extra = [f"{lab} {m[k]}" for k, lab in cols if (k, lab) not in keep and self.known(m.get(k))]
+            if self.known(m.get("spec")):
+                extra.append(m["spec"])
+            rows.append([thumb + e(m["model"]), won(item["productPrice"])]
+                        + [e(m[k]) for k, _ in keep] + [e(", ".join(extra))])
         date = self.products[key]["date"]
         if rows:
-            inner = table(["모델", f"쿠팡 가격({date})", "무게", "사용시간", "그 밖에"],
+            inner = table(["모델", f"쿠팡 가격({date})"] + [lab for _, lab in keep] + ["사양과 메모"],
                           rows, f'{b["name"]} 모델별 사양과 가격')
-            inner += ('<p class="note">무게, 사용시간, 사양은 제조사 표기예요. 모르는 칸은 —로 비워 뒀어요. '
+            inner += ('<p class="note">무게, 사용시간, 사양은 제조사 표기예요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
         else:
-            inner = '<p class="note">쿠팡에서 사진까지 확인된 모델이 없어서 이번엔 표를 비워 뒀어요.</p>'
+            inner = '<p class="note">쿠팡에서 사진까지 확인된 모델이 아직 없어요.</p>'
         body += self.section("m-h", "모델별로 보면", inner)
 
         cards = ""
@@ -1123,10 +1158,10 @@ class Site:
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(b["dont_buy"]))
 
         prod = self.products[key]
-        body += product_block(f'{b["name"]} 무선청소기 가격 보기', b["cta"], prod["items"][:6], root,
+        body += product_block(f'{b["name"]} 무선청소기 가격 보기', b["cta"], self.stick_items(b)[:6], root,
                               prod["date"], prod["source"])
         self.write_page(path, b["title"], b["description"], body,
-                        [self.article_ld(b["title"], b["description"], path)],
+                        [self.article_ld(b["title"], b["description"], path, "stick")],
                         breadcrumb=[("홈", ""), ("무선청소기", "stick-vac.html"), (b["name"], path)],
                         category="stick")
 
@@ -1169,7 +1204,7 @@ class Site:
         for p in self.pages:
             loc = self.base + url_of(p)
             urls += (f"  <url><loc>{e(loc)}</loc>"
-                     f"<lastmod>{e(self.cfg['updated'])}</lastmod></url>\n")
+                     f"<lastmod>{e(self.page_dates.get(p, self.cfg['updated']))}</lastmod></url>\n")
         (self.out / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
