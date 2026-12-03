@@ -1,5 +1,240 @@
 {
   "note": "쿠팡 파트너스 API로 확인한 모델별 상품 스냅샷. API 검색에 그 모델이 없을 때 표·대표 사진 폴백으로만 씁니다.",
   "updated": "2026-12-03",
-  "pins": {}
+  "pins": {
+    "roborock|S10 MaxV Ultra": {
+      "model": "S10 MaxV Ultra",
+      "productName": "로보락 S10 MaxV Ultra 로봇청소기",
+      "productPrice": 1590000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2150997121245559-00372454-b46a-41ba-ab44-6adc7a29d4c2.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9360875400&itemId=27775039726&vendorItemId=94735440608&traceid=V0-153-0e576ee32b6beae5&requestid=20261203143421462153498139&token=31850C%7CMIXED&pt=0&slot=1",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "roborock|S10 MaxV Ultra Steam": {
+      "model": "S10 MaxV Ultra Steam",
+      "productName": "로보락 S10 MaxV Ultra Steam 로봇청소기",
+      "productPrice": 1640000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/111901073132052-06ebec8a-f4bc-4415-b072-546ef02d8f79.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9754241934&itemId=29206444326&vendorItemId=96126536577&traceid=V0-153-cedb3dcb535605c2&requestid=20261203143421462153498139&token=31850C%7CMIXED&pt=0&slot=8",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "roborock|S9 MaxV Ultra": {
+      "model": "S9 MaxV Ultra",
+      "productName": "로보락 로봇청소기 S9 MaxV Ultra(S90VER+EWFD32HRR)",
+      "productPrice": 1190000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2025/02/10/15/4/a2f56ba7-00c9-4596-a9c3-0bf1aa536f3e.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8591381045&itemId=24910353380&vendorItemId=91916784946&traceid=V0-153-31553e9c97639aca&requestid=20261203143421462153498139&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "roborock|S8 Pro Plus": {
+      "model": "S8 Pro Plus",
+      "productName": "로보락 S8 Pro Plus 로봇청소기",
+      "productPrice": 487000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2025/06/04/14/3/436aafe9-eb15-4b32-9472-4c6cec11acf9.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8814540185&itemId=25681872142&vendorItemId=92671198166&traceid=V0-153-1daa99e00ec5d9b8&requestid=20261203143421462153498139&token=31850C%7CMIXED&pt=0&slot=9",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "ecovacs|T50 프로 옴니": {
+      "model": "T50 프로 옴니",
+      "productName": "ECOVACS 디봇 T50 프로 옴니 회전형 물걸레 로봇청소기",
+      "productPrice": 499000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2025/07/31/14/2/556e8d48-5a90-4c7d-8644-568f0f4750a1.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8957251288&itemId=26208386680&vendorItemId=93187496062&traceid=V0-153-aad8e0a522509baf&requestid=20261203143423130097433127&token=31850C%7CMIXED&pt=0&slot=6",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "ecovacs|T50s": {
+      "model": "T50s",
+      "productName": "에코백스 T50s 로봇청소기",
+      "productPrice": 569000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/db1b/18713d7e9dbc7b299179f7bd2380a5df6229b6b7c5c758bc07349ae47ff5.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9792267999&itemId=29318385941&vendorItemId=96274768128&traceid=V0-153-cbd7c8d83a0a52f8&requestid=20261203143424731325813565&token=31850C%7CMIXED&pt=0&slot=6",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "ecovacs|X8 프로 옴니": {
+      "model": "X8 프로 옴니",
+      "productName": "ECOVACS 디봇 X8 프로 옴니 오즈모 롤러 아쿠아 물걸레 로봇청소기",
+      "productPrice": 657470,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/2fdc/9bd68020594439b8f0fb73b1f92c8aa098595fb57a0fa8313a73703dffa6.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8564208091&itemId=24804512139&vendorItemId=96389860958&traceid=V0-153-19a3f8c1ef3891be&requestid=20261203143426444172087736&token=31850C%7CMIXED&pt=0&slot=6",
+      "isRocket": false,
+      "checked": "2026-12-03"
+    },
+    "ecovacs|T30S 콤보": {
+      "model": "T30S 콤보",
+      "productName": "에코백스 디봇 T30S 콤보 로봇청소기",
+      "productPrice": 709290,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2024/08/14/12/5/e10c41b0-a002-4de9-bed0-e1f6585c9e1e.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8287643216&itemId=23899444218&vendorItemId=90922010006&traceid=V0-153-7c2cf210d1181f71&requestid=20261203143428012289324223&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "ecovacs|T90 프로 옴니 직배수": {
+      "model": "T90 프로 옴니 직배수",
+      "productName": "ECOVACS 디봇 T90 프로 옴니 직배수 전용 로봇청소기",
+      "productPrice": 1290000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/06/20/10/4/00af9519-d8df-4198-824e-02513d355ae1.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9357136303&itemId=27761641265&vendorItemId=95640469639&traceid=V0-153-7fde698e04c6f7d4&requestid=20261203143429684281392167&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "dreame|X60 Ultra": {
+      "model": "X60 Ultra",
+      "productName": "드리미 X60 Ultra 올인원 로봇청소기",
+      "productPrice": 990000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/235798089216664-18e8394f-b2c2-453c-abc3-f8d8540a71f8.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9417161256&itemId=27984924616&vendorItemId=94942621363&traceid=V0-153-336140e95c541502&requestid=20261203143431504289325176&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "dreame|L40s Pro Ultra": {
+      "model": "L40s Pro Ultra",
+      "productName": "드리미 올인원 로봇청소기 L40s Pro Ultra",
+      "productPrice": 629100,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2025/06/17/15/3/8fdbaf88-f1a3-4954-97a5-1ef527c64b7a.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8847758208&itemId=25790686999&vendorItemId=92778445186&traceid=V0-153-cb6fa2ecec5736b3&requestid=20261203143431504289325176&token=31850C%7CMIXED&pt=0&slot=8",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "dreame|아쿠아10 울트라": {
+      "model": "아쿠아10 울트라",
+      "productName": "드리미 아쿠아10 울트라 롤러형 물걸레 로봇청소기",
+      "productPrice": 599000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2025/11/18/17/0/bc9384b3-4839-4238-81ce-d134b256846e.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9194703048&itemId=27138592552&vendorItemId=94106506871&traceid=V0-153-b5b9de62252e3998&requestid=20261203143431504289325176&token=31850C%7CMIXED&pt=0&slot=9",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "samsung|비스포크 AI 스팀": {
+      "model": "비스포크 AI 스팀",
+      "productName": "삼성전자 Bespoke AI 스팀 자동 급배수 리폼비포함 로봇청소기, 새틴 그레이지, VR70F00SGGS",
+      "productPrice": 1703870,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/05/30/11/1/53dc09d7-d762-47a7-923f-2e98470e358b.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9578814697&itemId=28592160124&vendorItemId=95536035635&traceid=V0-153-6ac43db0d410c8fb&clickBeacon=381eff00-eedb-11f1-94a1-5b3eb0307a5e%7E3&requestid=20261203143433130172089777&token=31850C%7CMIXED&pt=1&slot=3",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "samsung|비스포크 AI 스팀 플러스": {
+      "model": "비스포크 AI 스팀 플러스",
+      "productName": "삼성전자 Bespoke AI 스팀 플러스 로봇청소기, 새틴 그레이지, VR80F01ADG",
+      "productPrice": 1450000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/34762358211086-7589c6a4-34f0-4869-a7ed-8b4c6f0afd3d.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9466742330&itemId=28427309264&vendorItemId=95378228329&traceid=V0-153-6e51fb37f0ba1b72&clickBeacon=381ed7f0-eedb-11f1-a736-e646f0280034%7E3&requestid=20261203143433130172089777&token=31850C%7CMIXED&pt=1&slot=1",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "samsung|비스포크 AI 스팀 울트라 급배수": {
+      "model": "비스포크 AI 스팀 울트라 급배수",
+      "productName": "삼성전자 비스포크 AI 스팀 울트라 로봇청소기 VR90F01AAG 새틴 그레이지 일반 스테이션",
+      "productPrice": 1697000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/1e8d/07f8767b89ca3809a485609686fdb239ac6b5bc497ccb6119b6404e9c2f3.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9794843855&itemId=29327396725&vendorItemId=96241694618&traceid=V0-153-dea88e29680012b2&requestid=20261203143434724112930019&token=31850C%7CMIXED&pt=0&slot=8",
+      "isRocket": false,
+      "checked": "2026-12-03"
+    },
+    "lg|코드제로 R5": {
+      "model": "코드제로 R5",
+      "productName": "LG전자 코드제로 R5 로봇청소기 R585WKA",
+      "productPrice": 513360,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/327676244500847-9ea9f9ef-20c6-456b-be77-3b9c2c305819.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=7708730430&itemId=20658295724&vendorItemId=87869052643&traceid=V0-153-c90e74fa39d660db&requestid=20261203143438156186500501&token=31850C%7CMIXED&pt=0&slot=6",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "lg|코드제로 M9": {
+      "model": "코드제로 M9",
+      "productName": "[LG전자]엘지 물걸래전용 로봇청소기 코드제로 오브제컬렉션 M9 물걸레 청소 베이지 MO972WA 대용량물통",
+      "productPrice": 439000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/f7e7/7da6051e5489dc678e0d3bb766aea122745087bcbd007d9148dd222104d8.JPG",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9795948190&itemId=29331471256&vendorItemId=96245553910&traceid=V0-153-7685b3da834a50aa&requestid=20261203143441438135171348&token=31850C%7CMIXED&pt=0&slot=9",
+      "isRocket": false,
+      "checked": "2026-12-03"
+    },
+    "lg|로보킹": {
+      "model": "로보킹",
+      "productName": "LG전자 코드제로 AI 오브제컬렉션 로보킹 올인원 프리스탠딩 로봇청소기 방문설치",
+      "productPrice": 976890,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/07/29/12/4/0c0e4ba1-8a1e-4e66-a7a8-ec7a7a130961.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9671726270&itemId=28917968876&vendorItemId=95849679958&traceid=V0-153-0f66f21d4055f6a9&requestid=20261203143438156186500501&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "stick-dyson|V12 디텍트 슬림": {
+      "model": "V12 디텍트 슬림",
+      "productName": "다이슨 V12 디텍트 슬림 스틱청소기",
+      "productPrice": 669230,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/09/11/14/0/5f048d2e-e196-46a9-9874-fbbde52c87ab.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9731663816&itemId=29121653062&vendorItemId=96045980544&traceid=V0-153-46f74e9c90c80650&requestid=20261203143444764231043283&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "stick-dyson|V8": {
+      "model": "V8",
+      "productName": "다이슨 V8 플러피 무선 청소기",
+      "productPrice": 297980,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/05/12/11/2/cf9beaf0-929f-47d2-99e1-1bd3c497adf6.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9542189104&itemId=28464369276&vendorItemId=95414748937&traceid=V0-153-53bf10ce9d421a7c&requestid=20261203143443133112932483&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "stick-lg|A9S 280W AX920BWE": {
+      "model": "A9S 280W AX920BWE",
+      "productName": "LG전자 코드제로 오브제컬렉션 A9S 청소기 + 올인원타워 세트 AX920BWE",
+      "productPrice": 710000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2025/09/01/9/8/d6d42a8b-0a88-451b-bb9c-8994e5c931a8.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9036540204&itemId=26510197158&vendorItemId=93484777314&traceid=V0-153-4abe6b19fd797873&requestid=20261203143449872325810475&token=31850C%7CMIXED&pt=0&slot=6",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "stick-lg|A9S AX958BWE": {
+      "model": "A9S AX958BWE",
+      "productName": "LG전자 코드제로 오브제컬렉션 A9S 청소기 + 올인원타워 세트 AX958BWE",
+      "productPrice": 930000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/386903794822117-3f09e2cb-634e-4692-9a28-05e54ba314b4.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8008818204&itemId=23838517075&vendorItemId=93625158932&traceid=V0-153-f60ed4b75faf4c95&requestid=20261203143449872325810475&token=31850C%7CMIXED&pt=0&slot=9",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "stick-samsung|AI 제트 라이트 VS28D950AIB": {
+      "model": "AI 제트 라이트 VS28D950AIB",
+      "productName": "삼성전자 BESPOKE 제트 AI Lite 무선 청소기 280W 고객직접설치",
+      "productPrice": 1099000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/369b/45ad2944cebd7cfab433ecdb7325d0ebba9fe78e184a04ccda941568b50a.png",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8565906583&itemId=24811120552&vendorItemId=96331515037&traceid=V0-153-890eecb16eaa132b&requestid=20261203143453245320915255&token=31850C%7CMIXED&pt=0&slot=9",
+      "isRocket": false,
+      "checked": "2026-12-03"
+    },
+    "stick-samsung|AI 제트 400W VS90F": {
+      "model": "AI 제트 400W VS90F",
+      "productName": "삼성전자 Bespoke 제트 AI 400W 스틱청소기 + 펫브러시 세트 VS90F40CNK 고객직접설치",
+      "productPrice": 1213930,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/75199951182953-50793902-78b4-48ea-88e8-dd6fcd247c21.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8728551909&itemId=25359703526&vendorItemId=92354022673&traceid=V0-153-44b14535ad089ca4&requestid=20261203143453245320915255&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "stick-shark|LC200KR": {
+      "model": "LC200KR",
+      "productName": "샤크 에보파워 시스템 NEO 무선 핸디청소기, 아이보리, LC200KR",
+      "productPrice": 499000,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/0f05/92862b480790174d4f946b7c1b1970bf78591b57a3052216b76273e69cbc.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=7986452450&itemId=22185543357&vendorItemId=89231831968&traceid=V0-153-1f60f6fdf11efbb7&clickBeacon=46f313e0-eedb-11f1-8172-f64a3aa5bcc8%7E3&requestid=20261203143457995063058545&token=31850C%7CMIXED&pt=1&slot=5",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    },
+    "stick-shark|에보파워 부스트+ LC751KRLV": {
+      "model": "에보파워 부스트+ LC751KRLV",
+      "productName": "샤크 에보파워시스템 부스트+ 무선 스틱 청소기, 라이트 라벤더, LC751KRLV",
+      "productPrice": 675080,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2025/10/01/14/9/1d68f384-b018-4599-a726-1e3cecd2198b.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9101636757&itemId=26756161799&vendorItemId=93727120856&traceid=V0-153-da1f55b9ac2c0aaf&clickBeacon=46083eb0-eedb-11f1-bec0-750856aa75dd%7E3&requestid=20261203143456483319030361&token=31850C%7CMIXED&pt=1&slot=1",
+      "isRocket": true,
+      "checked": "2026-12-03"
+    }
+  }
 }
