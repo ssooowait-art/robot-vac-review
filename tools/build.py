@@ -30,6 +30,11 @@ STATIC = ROOT / "static"
 SNAPSHOT = ROOT / "data" / "products.json"
 PINS = ROOT / "data" / "model_pins.json"
 PIN_LPTAG = "AF1698500"
+# 모델명에 숫자가 없거나 상품명이 다른 모델과 겹칠 때, 상품명 속 모델코드로 먼저 찾는다.
+MODEL_CODES = {
+    "samsung": {"비스포크 AI 스팀 울트라 급배수": "VR90F01AAG"},
+    "lg": {"코드제로 M9": "MO972WA"},
+}
 
 GATEWAY = "https://api-gateway.coupang.com"
 SEARCH_PATH = "/v2/providers/affiliate_open_api/apis/openapi/v1/products/search"
@@ -776,6 +781,15 @@ class Site:
         group 을 주면(무선청소기) 상품명에서 가장 길게 일치한 이름이 그 묶음일 때 같은 모델로 본다.
         """
         items = [x for x in self.products[slug]["items"] if x.get("productImage")]
+        codes = MODEL_CODES.get(slug, {})
+        if model in codes:  # 모델코드 우선: 상품명에 코드가 있으면 바로 그 상품
+            code = codes[model].lower()
+            hit = next((x for x in items if code in x["productName"].lower()), None)
+            if hit:
+                return hit
+        # 다른 행의 모델코드가 상품명에 있으면 그 행 상품이므로 이 행 후보에서 뺀다
+        others = [c.lower() for m, c in codes.items() if m != model]
+        items = [x for x in items if not any(c in x["productName"].lower() for c in others)]
         st = slug.startswith("stick-")
         for tok in self._tokens(model):
             mine = self._norm(tok, st)
