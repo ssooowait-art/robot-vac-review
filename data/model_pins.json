@@ -514,6 +514,33 @@
       "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9710585310&itemId=29053636041&vendorItemId=96133756390&traceid=V0-153-9085109db60dbabc&requestid=20261204020215645211952796&token=31850C%7CMIXED&pt=0&slot=10",
       "isRocket": false,
       "checked": "2026-12-04"
+    },
+    "clothing-care-lg|오브제컬렉션 스타일러 의류관리기": {
+      "model": "오브제컬렉션 스타일러 의류관리기",
+      "productName": "LG전자 2026 NEW 오브제컬렉션 스타일러 의류관리기 방문설치",
+      "productPrice": 1359560,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/02/02/9/0/cfafe4f4-982a-4865-ae38-3340244b194e.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9349343668&itemId=27734782707&vendorItemId=94696008126&traceid=V0-153-d84cedb3fde45b32&requestid=20261204021523720113738779&token=31850C%7CMIXED&pt=0&slot=1",
+      "isRocket": true,
+      "checked": "2026-12-04"
+    },
+    "clothing-care-lg|스타일러 오브제컬렉션 3벌": {
+      "model": "스타일러 오브제컬렉션 3벌",
+      "productName": "LG전자 2026 NEW 스타일러 오브제컬렉션 3벌 방문설치",
+      "productPrice": 979850,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/06/01/14/8/5348a06d-0121-466f-bb0d-0c6d8b985cd7.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9349343668&itemId=28593386932&vendorItemId=95537213950&traceid=V0-153-d84cedb3fde45b32&requestid=20261204021523720113738779&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-04"
+    },
+    "clothing-care-samsung|Bespoke AI 대용량 5~9벌": {
+      "model": "Bespoke AI 대용량 5~9벌",
+      "productName": "삼성전자 Bespoke AI 대용량 5~9벌 에어드레서 방문설치",
+      "productPrice": 1755390,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/retail/images/2026/05/07/14/1/2eeafd0d-0612-436e-ade6-14b155109eb2.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9533804394&itemId=28433560907&vendorItemId=95384409369&traceid=V0-153-726d120b11fcc1a4&requestid=20261204021529591225974520&token=31850C%7CMIXED&pt=0&slot=7",
+      "isRocket": true,
+      "checked": "2026-12-04"
     }
   }
 }
