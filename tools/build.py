@@ -290,11 +290,23 @@ def load_products(brands, snapshot):
         if use_api:
             if i:
                 time.sleep(1.2)
-            raw = coupang_search(brand["keyword"], access, secret)
+            raw = None
+            for j, kw in enumerate([brand["keyword"]] + brand.get("extra_keywords", [])):
+                if j:
+                    time.sleep(1.2)
+                got = coupang_search(kw, access, secret)
+                if got is not None:
+                    raw = (raw or []) + got
             if raw is not None:
                 live = [normalize(p) for p in raw
                         if is_main_unit(p, brand["aliases"], exclude, keep)]
                 live = [p for p in live if p["productUrl"]]
+                seen, uniq = set(), []
+                for p in live:  # 여러 검색어 결과에서 같은 상품은 한 번만
+                    if p["productUrl"] not in seen:
+                        seen.add(p["productUrl"])
+                        uniq.append(p)
+                live = uniq
                 log(f"{slug}: API {len(raw)}건 → 필터 후 {len(live)}건")
         if live:
             for p in live:

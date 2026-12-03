@@ -3,6 +3,7 @@
   "name": "삼성 비스포크 제트",
   "aliases": ["삼성", "samsung"],
   "keyword": "삼성 비스포크 제트 무선청소기",
+  "extra_keywords": ["삼성 비스포크 AI 제트 VS30D973"],
   "title": "삼성 비스포크 제트 사지 마세요!! 먼지비움 14초, 배터리 15만원",
   "description": "삼성 비스포크 AI 제트 후기를 다나와 9개 몰 1,426건으로 모아 봤어요. 청정스테이션 소리, 먼지봉투값, 거치대, 무게 얘기를 정리했습니다.",
   "h1": "삼성 비스포크 제트 사지 마세요!! 밤에는 먼지 못 비워요",
@@ -22,7 +23,7 @@
   },
   "models": [
     {"model": "AI 제트 310W VS30D973ISG", "match": "VS30D973ISG · VS30D973 · AI 제트 310W", "weight": "—", "battery": "—", "spec": "310W"},
-    {"model": "AI 제트 라이트 VS28D950AIB", "match": "VS28D950AIB · VS28D950 · AI 제트 라이트", "weight": "2.3kg", "battery": "—", "spec": "280W"},
+    {"model": "AI 제트 라이트 VS28D950AIB", "match": "VS28D950AIB · VS28D950 · AI 제트 라이트 · 제트 AI 라이트 280W", "weight": "2.3kg", "battery": "—", "spec": "280W"},
     {"model": "AI 제트 400W VS90F", "match": "VS90F · AI 제트 400W", "weight": "—", "battery": "—", "spec": "400W"}
   ],
   "top_title": "후기에서 반복된 불만",
