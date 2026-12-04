@@ -34,6 +34,8 @@ PIN_LPTAG = "AF1698500"
 MODEL_CODES = {
     "samsung": {"비스포크 AI 스팀 울트라 급배수": "VR90F01AAG"},
     "lg": {"코드제로 M9": "MO972WA"},
+    # 무선 V8 행: 'V8' 만으로는 다른 V8 본체가 먼저 잡혀 행이 바뀌므로 플러피를 먼저 찾는다
+    "stick-dyson": {"V8 플러피 · V8": "V8 플러피"},
 }
 
 GATEWAY = "https://api-gateway.coupang.com"
