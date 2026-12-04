@@ -394,6 +394,10 @@ def load_products(brands, snapshot):
                 got = coupang_search(kw, access, secret)
                 if got is not None:
                     raw = (raw or []) + got
+                    if slug.startswith("stick-"):  # 무선: 검색어별 원본 상품명(상품명만, 80자)
+                        log(f"  {slug} 검색 '{kw}': {len(got)}건")
+                        for p in got:
+                            log(f"    원본: {str(p.get('productName'))[:80]} | {p.get('productPrice')}원 | {p.get('categoryName')}")
             if raw is not None:
                 live = [normalize(p) for p in raw
                         if is_main_unit(p, brand["aliases"], exclude, keep)]
