@@ -490,18 +490,18 @@ def product_block(heading, intro, items, root, price_date, source):
 </section>"""
 
 
-# 데스크톱(48rem 이상) 고정 열 폭. colgroup 이 있는 표에만 class="cols" 를 준다.
-COLS_MODEL = (23, 15, 38, 24)   # 브랜드 모델 표: 모델 / 가격 / 후기 / 볼 것
-COLS_HUB = (18, 28, 20, 34)     # 허브 비교 표: 브랜드 / 대표 모델 / 방식·용량 / 불만
-COLS_THREE = (22, 39, 39)       # 3열 표: 브랜드 / 값 / 비고
-COLS_ALT = (26, 26, 28, 20)     # /alternatives: 이런 집 / 이건 피하고 / 대신 이렇게 / 어디서 봤나
+# 데스크톱(48rem 이상) 고정 열 폭은 CSS(.cols-*)에. colgroup 이 있는 표에만 class="cols cols-이름".
+COLS_MODEL = ("model", 4)   # 브랜드 모델 표: 모델 / 가격 / 후기 / 볼 것
+COLS_HUB = ("hub", 4)       # 허브 비교 표: 브랜드 / 대표 모델 / 방식·용량 / 불만
+COLS_THREE = ("three", 3)   # 3열 표: 브랜드 / 값 / 비고
+COLS_ALT = ("alt", 4)       # /alternatives: 이런 집 / 이건 피하고 / 대신 이렇게 / 어디서 봤나
 
 
 def table(headers, rows, caption, cols=None):
-    if cols and len(cols) != len(headers):
+    if cols and cols[1] != len(headers):
         cols = None
-    colgroup = ("<colgroup>" + "".join(f'<col style="width:{w}%">' for w in cols) + "</colgroup>") if cols else ""
-    cls = ' class="cols"' if cols else ""
+    colgroup = ("<colgroup>" + "<col>" * cols[1] + "</colgroup>") if cols else ""
+    cls = f' class="cols cols-{cols[0]}"' if cols else ""
     head = "".join(f'<th scope="col">{e(h)}</th>' for h in headers)
     body = ""
     for row in rows:

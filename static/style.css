@@ -249,6 +249,21 @@ td .evi { font-size: 0.8rem; }
   .table-wrap table.cols { table-layout: fixed; width: 100%; }
   .table-wrap table.cols th, .table-wrap table.cols td { padding-top: 0.55rem; padding-bottom: 0.55rem; line-height: 1.5; overflow-wrap: anywhere; }
   .table-wrap table.cols th { white-space: normal; }
+  .table-wrap table.cols-model col:nth-child(1) { width: 23%; }
+  .table-wrap table.cols-model col:nth-child(2) { width: 15%; }
+  .table-wrap table.cols-model col:nth-child(3) { width: 38%; }
+  .table-wrap table.cols-model col:nth-child(4) { width: 24%; }
+  .table-wrap table.cols-hub col:nth-child(1) { width: 18%; }
+  .table-wrap table.cols-hub col:nth-child(2) { width: 28%; }
+  .table-wrap table.cols-hub col:nth-child(3) { width: 20%; }
+  .table-wrap table.cols-hub col:nth-child(4) { width: 34%; }
+  .table-wrap table.cols-three col:nth-child(1) { width: 22%; }
+  .table-wrap table.cols-three col:nth-child(2) { width: 39%; }
+  .table-wrap table.cols-three col:nth-child(3) { width: 39%; }
+  .table-wrap table.cols-alt col:nth-child(1) { width: 26%; }
+  .table-wrap table.cols-alt col:nth-child(2) { width: 26%; }
+  .table-wrap table.cols-alt col:nth-child(3) { width: 28%; }
+  .table-wrap table.cols-alt col:nth-child(4) { width: 20%; }
   .table-wrap table.cols td:nth-child(2)[data-label*="가격"] { white-space: nowrap; }
 }
 @media (max-width: 39.99rem) {
