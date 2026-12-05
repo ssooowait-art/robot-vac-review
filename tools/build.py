@@ -15,6 +15,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
 import urllib.error
@@ -490,7 +491,18 @@ def product_block(heading, intro, items, root, price_date, source):
 </section>"""
 
 
-def table(headers, rows, caption):
+# 데스크톱(48rem 이상) 고정 열 폭. colgroup 이 있는 표에만 class="cols" 를 준다.
+COLS_MODEL = (21, 14, 40, 25)   # 브랜드 모델 표: 모델 / 가격 / 후기 / 볼 것
+COLS_HUB = (18, 28, 20, 34)     # 허브 비교 표: 브랜드 / 대표 모델 / 방식·용량 / 불만
+COLS_THREE = (22, 39, 39)       # 3열 표: 브랜드 / 값 / 비고
+COLS_ALT = (24, 26, 30, 20)     # /alternatives: 이런 집 / 이건 피하고 / 대신 이렇게 / 어디서 봤나
+
+
+def table(headers, rows, caption, cols=None):
+    if cols and len(cols) != len(headers):
+        cols = None
+    colgroup = ("<colgroup>" + "".join(f'<col style="width:{w}%">' for w in cols) + "</colgroup>") if cols else ""
+    cls = ' class="cols"' if cols else ""
     head = "".join(f'<th scope="col">{e(h)}</th>' for h in headers)
     body = ""
     for row in rows:
@@ -502,9 +514,58 @@ def table(headers, rows, caption):
         body += f"<tr>{cells}</tr>\n"
     return (
         f'<div class="table-wrap" role="region" aria-label="{e(caption)}" tabindex="0">'
-        f"<table><caption>{e(caption)}</caption><thead><tr>{head}</tr></thead>"
+        f"<table{cls}><caption>{e(caption)}</caption>{colgroup}<thead><tr>{head}</tr></thead>"
         f"<tbody>\n{body}</tbody></table></div>"
     )
+
+
+_GIT = {"ready": None, "added": {}}
+
+
+def _git(*args, timeout=30):
+    env = {**os.environ, "TZ": "Asia/Seoul"}  # 커밋 날짜는 한국 시간 기준
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout, env=env)
+
+
+def git_added(path):
+    """content 파일이 처음 추가된 커밋 날짜(YYYY-MM-DD). git 기록이 없으면 None.
+
+    얕은 클론(Actions 기본 depth 1)이면 모든 파일이 마지막 커밋에서 추가된 것처럼 보이므로
+    먼저 전체 기록을 받아 보고, 못 받으면 None 을 돌려준다.
+    """
+    if _GIT["ready"] is None:
+        try:
+            ok = _git("rev-parse", "--is-inside-work-tree").stdout.strip() == "true"
+            if ok and _git("rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+                _git("fetch", "--unshallow", "--quiet", timeout=180)
+                ok = _git("rev-parse", "--is-shallow-repository").stdout.strip() == "false"
+                log("게시일: 전체 git 기록 " + ("받음" if ok else "못 받음 → updated 사용"))
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        _GIT["ready"] = ok
+    if not _GIT["ready"]:
+        return None
+    key = str(path)
+    if key not in _GIT["added"]:
+        try:
+            out = _git("log", "--diff-filter=A", "--format=%ad", "--date=short-local", "--",
+                       str(Path(path).relative_to(ROOT))).stdout.split()
+        except (OSError, subprocess.SubprocessError, ValueError):
+            out = []
+        _GIT["added"][key] = out[-1] if out else None
+    return _GIT["added"][key]
+
+
+def content_file(path):
+    """페이지 경로 → 그 페이지의 content JSON 파일."""
+    stem = path[:-5] if path.endswith(".html") else path
+    if stem == "index":
+        return CONTENT / "home.json"
+    if stem.startswith("brands/") or "/brands/" in stem:
+        prefix, slug = stem.rsplit("brands/", 1)
+        return CONTENT / prefix / "brands" / f"{slug}.json"
+    hub = CONTENT / stem / "hub.json"
+    return hub if hub.exists() else CONTENT / f"{stem}.json"
 
 
 def ul(items, cls=""):
@@ -621,20 +682,34 @@ class Site:
         target.write_text(page, encoding="utf-8")
         if path != "404.html":
             self.pages.append(path)
-            self.page_dates[path] = updated
+            self.page_dates[path] = self.meta_dates(path, category)[0]
 
     def updated_for(self, category):
         return self.stick.get("updated", self.cfg["updated"]) if category == "stick" else self.cfg["updated"]
 
+    def meta_dates(self, path, category="robot"):
+        """(dateModified, datePublished): 페이지 content 의 updated(없으면 카테고리 날짜),
+        게시일은 그 content 파일이 처음 추가된 커밋 날짜(없으면 updated)."""
+        f = content_file(path)
+        modified = self.updated_for(category)
+        if f.exists():
+            try:
+                modified = load_json(f).get("updated") or modified
+            except (OSError, ValueError):
+                pass
+        published = (git_added(f) if f.exists() else None) or modified
+        return modified, min(published, modified)
+
     def article_ld(self, title, description, path, category="robot"):
+        modified, published = self.meta_dates(path, category)
         return {
             "@context": "https://schema.org",
             "@type": "Article",
             "headline": title,
             "description": description,
             "inLanguage": "ko",
-            "dateModified": self.updated_for(category),
-            "datePublished": self.updated_for(category),
+            "dateModified": modified,
+            "datePublished": published,
             "mainEntityOfPage": self.base + url_of(path),
             "author": {"@type": "Organization", "name": self.cfg["name"]},
             "publisher": {"@type": "Organization", "name": self.cfg["name"]},
@@ -1029,7 +1104,7 @@ class Site:
         body += self.section(
             "m-h", "모델별로 보면",
             table(["모델", f'확인한 가격({self.snapshot["snapshot_date"]})', "후기에서 나온 말", "사기 전에 볼 것"],
-                  rows, f'{b["name"]} 모델별 후기와 가격')
+                  rows, f'{b["name"]} 모델별 후기와 가격', COLS_MODEL)
             + '<p class="note">가격은 적힌 날짜에 본 거라 지금은 다를 수 있어요. 크기나 성능 숫자는 제조사 표기입니다.</p>')
 
         if b.get("more"):
@@ -1080,7 +1155,7 @@ class Site:
                 e(r["instead"]),
                 self.badge(r["badge"]),
             ])
-        body += table(["이런 집이라면", "이건 피하고", "대신 이렇게", "어디서 봤나"], rows, "피하면 좋은 조합")
+        body += table(["이런 집이라면", "이건 피하고", "대신 이렇게", "어디서 봤나"], rows, "피하면 좋은 조합", COLS_ALT)
         body += f'<p class="note">{e(c["footnote"])}</p>'
         self.write_page(path, c["title"], c["description"], body,
                         [self.article_ld(c["title"], c["description"], path)],
@@ -1207,7 +1282,7 @@ class Site:
         score_note = (f'<p class="note">후기 별점은 {", ".join(rated)}만 셌어요.</p>' if rated else "")
         body += self.section(
             "cmp-h", c["compare_title"],
-            table(heads, rows, "무선청소기 브랜드 비교") + score_note,
+            table(heads, rows, "무선청소기 브랜드 비교", COLS_HUB if len(heads) == 4 else None) + score_note,
             c["compare_intro"])
 
         cards = "".join(
@@ -1219,7 +1294,7 @@ class Site:
         rows = [[e(x) for x in r] for r in ba["rows"]]
         body += self.section(
             "bat-h", ba["title"],
-            table(["브랜드", "정품 배터리 1개", "AS 방식"], rows, "브랜드별 배터리값과 AS")
+            table(["브랜드", "정품 배터리 1개", "AS 방식"], rows, "브랜드별 배터리값과 AS", COLS_THREE)
             + f'<p class="note">{e(ba["note"])}</p>', ba["intro"])
 
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(c["dont_buy"]))

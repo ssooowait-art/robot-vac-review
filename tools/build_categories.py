@@ -202,7 +202,7 @@ class CategorySite(build.Site):
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page, encoding="utf-8")
         self.pages.append(path)
-        self.page_dates[path] = updated
+        self.page_dates[path] = self.meta_dates(path, category)[0]
 
     # ───────────── 모델·사진 ─────────────
 
@@ -335,7 +335,7 @@ class CategorySite(build.Site):
                          e(m["kind"] if m else b["kind"]), e(b["rep"])])
         body += self.section(
             "cmp-h", hub["compare_title"],
-            table(["브랜드", "대표 모델", "방식·용량", "제일 많이 나온 불만"], rows, f'{hub["name"]} 브랜드 비교'),
+            table(["브랜드", "대표 모델", "방식·용량", "제일 많이 나온 불만"], rows, f'{hub["name"]} 브랜드 비교', build.COLS_HUB),
             hub["compare_intro"])
 
         cards = "".join(
@@ -347,7 +347,8 @@ class CategorySite(build.Site):
         note = f'<p class="note">{e(co["note"])}</p>' if co.get("note") else ""
         body += self.section(
             "cost-h", co["title"],
-            table(co["heads"], [[e(x) for x in r] for r in co["rows"]], f'{hub["name"]} {co["title"]}') + note,
+            table(co["heads"], [[e(x) for x in r] for r in co["rows"]], f'{hub["name"]} {co["title"]}',
+                  build.COLS_THREE if co["heads"][0] == "브랜드" and len(co["heads"]) == 3 else None) + note,
             co.get("intro", ""))
 
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(hub["dont_buy"]))
