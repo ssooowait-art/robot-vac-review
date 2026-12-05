@@ -491,10 +491,10 @@ def product_block(heading, intro, items, root, price_date, source):
 
 
 # 데스크톱(48rem 이상) 고정 열 폭. colgroup 이 있는 표에만 class="cols" 를 준다.
-COLS_MODEL = (21, 14, 40, 25)   # 브랜드 모델 표: 모델 / 가격 / 후기 / 볼 것
+COLS_MODEL = (23, 15, 38, 24)   # 브랜드 모델 표: 모델 / 가격 / 후기 / 볼 것
 COLS_HUB = (18, 28, 20, 34)     # 허브 비교 표: 브랜드 / 대표 모델 / 방식·용량 / 불만
 COLS_THREE = (22, 39, 39)       # 3열 표: 브랜드 / 값 / 비고
-COLS_ALT = (24, 26, 30, 20)     # /alternatives: 이런 집 / 이건 피하고 / 대신 이렇게 / 어디서 봤나
+COLS_ALT = (26, 26, 28, 20)     # /alternatives: 이런 집 / 이건 피하고 / 대신 이렇게 / 어디서 봤나
 
 
 def table(headers, rows, caption, cols=None):

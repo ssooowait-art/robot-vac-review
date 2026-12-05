@@ -248,6 +248,7 @@ td .evi { font-size: 0.8rem; }
   .table-wrap { width: min(56rem, calc(100vw - 2rem)); margin-left: calc((100% - min(56rem, calc(100vw - 2rem))) / 2); max-width: calc(100vw - 2rem); }
   .table-wrap table.cols { table-layout: fixed; width: 100%; }
   .table-wrap table.cols th, .table-wrap table.cols td { padding-top: 0.55rem; padding-bottom: 0.55rem; line-height: 1.5; overflow-wrap: anywhere; }
+  .table-wrap table.cols th { white-space: normal; }
   .table-wrap table.cols td:nth-child(2)[data-label*="가격"] { white-space: nowrap; }
 }
 @media (max-width: 39.99rem) {
