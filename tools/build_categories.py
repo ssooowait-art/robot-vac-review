@@ -164,10 +164,11 @@ class CategorySite(build.Site):
         return "\n".join(out)
 
     def write_page(self, path, title, description, body, ld=None, og_type="article",
-                   breadcrumb=None, category="robot"):
+                   breadcrumb=None, category="robot", og_image=None):
         hub = self.cat_map.get(category)
         if not hub:
-            return super().write_page(path, title, description, body, ld, og_type, breadcrumb, category)
+            return super().write_page(path, title, description, body, ld, og_type, breadcrumb, category,
+                                      og_image)
         # build.Site.write_page 와 같고, 제목 접미어는 사이트 이름
         updated = self.updated_for(category)
         root = "../" * path.count("/")
@@ -197,12 +198,13 @@ class CategorySite(build.Site):
             content=body,
             disclosure=DISCLOSURE,
             jsonld="\n".join(jsonld(x) for x in ld_items),
+            og_image=self.og_tags(og_image),
         )
         target = self.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page, encoding="utf-8")
         self.pages.append(path)
-        self.page_dates[path] = self.meta_dates(path, category)[0]
+        self.page_dates[path] = updated
 
     # ───────────── 모델·사진 ─────────────
 
@@ -360,7 +362,8 @@ class CategorySite(build.Site):
                               dates[0], "api" if sources == {"api"} else "snapshot")
         self.write_page(path, hub["title"], hub["description"], body,
                         [self.article_ld(hub["title"], hub["description"], path, cat)],
-                        breadcrumb=[("홈", ""), (hub["name"], path)], category=cat)
+                        breadcrumb=[("홈", ""), (hub["name"], path)], category=cat,
+                        og_image=self.cat_pick(hub["brands"][0])[0])
 
     def build_cat_brand(self, hub, b):
         cat, key, slug = hub["slug"], b["key"], b["slug"]
@@ -419,7 +422,7 @@ class CategorySite(build.Site):
         self.write_page(path, b["title"], b["description"], body,
                         [self.article_ld(b["title"], b["description"], path, cat)],
                         breadcrumb=[("홈", ""), (hub["name"], f"{cat}.html"), (b["name"], path)],
-                        category=cat)
+                        category=cat, og_image=found[0][1]["productImage"] if found else self.cat_pick(b)[0])
 
     def home_cat_section(self):
         cards = ""

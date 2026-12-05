@@ -15,7 +15,6 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import time
 import urllib.error
@@ -519,55 +518,6 @@ def table(headers, rows, caption, cols=None):
     )
 
 
-_GIT = {"ready": None, "added": {}}
-
-
-def _git(*args, timeout=30):
-    env = {**os.environ, "TZ": "Asia/Seoul"}  # 커밋 날짜는 한국 시간 기준
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=timeout, env=env)
-
-
-def git_added(path):
-    """content 파일이 처음 추가된 커밋 날짜(YYYY-MM-DD). git 기록이 없으면 None.
-
-    얕은 클론(Actions 기본 depth 1)이면 모든 파일이 마지막 커밋에서 추가된 것처럼 보이므로
-    먼저 전체 기록을 받아 보고, 못 받으면 None 을 돌려준다.
-    """
-    if _GIT["ready"] is None:
-        try:
-            ok = _git("rev-parse", "--is-inside-work-tree").stdout.strip() == "true"
-            if ok and _git("rev-parse", "--is-shallow-repository").stdout.strip() == "true":
-                _git("fetch", "--unshallow", "--quiet", timeout=180)
-                ok = _git("rev-parse", "--is-shallow-repository").stdout.strip() == "false"
-                log("게시일: 전체 git 기록 " + ("받음" if ok else "못 받음 → updated 사용"))
-        except (OSError, subprocess.SubprocessError):
-            ok = False
-        _GIT["ready"] = ok
-    if not _GIT["ready"]:
-        return None
-    key = str(path)
-    if key not in _GIT["added"]:
-        try:
-            out = _git("log", "--diff-filter=A", "--format=%ad", "--date=short-local", "--",
-                       str(Path(path).relative_to(ROOT))).stdout.split()
-        except (OSError, subprocess.SubprocessError, ValueError):
-            out = []
-        _GIT["added"][key] = out[-1] if out else None
-    return _GIT["added"][key]
-
-
-def content_file(path):
-    """페이지 경로 → 그 페이지의 content JSON 파일."""
-    stem = path[:-5] if path.endswith(".html") else path
-    if stem == "index":
-        return CONTENT / "home.json"
-    if stem.startswith("brands/") or "/brands/" in stem:
-        prefix, slug = stem.rsplit("brands/", 1)
-        return CONTENT / prefix / "brands" / f"{slug}.json"
-    hub = CONTENT / stem / "hub.json"
-    return hub if hub.exists() else CONTENT / f"{stem}.json"
-
-
 def ul(items, cls=""):
     attr = f' class="{cls}"' if cls else ""
     return f"<ul{attr}>" + "".join(f"<li>{e(i)}</li>" for i in items) + "</ul>"
@@ -643,7 +593,7 @@ class Site:
         return "\n".join(out)
 
     def write_page(self, path, title, description, body, ld=None, og_type="article",
-                   breadcrumb=None, category="robot"):
+                   breadcrumb=None, category="robot", og_image=None):
         updated = self.updated_for(category)
         depth = path.count("/")
         root = "../" * depth
@@ -676,40 +626,56 @@ class Site:
             content=body,
             disclosure=DISCLOSURE,
             jsonld="\n".join(jsonld(x) for x in ld_items),
+            og_image=self.og_tags(og_image),
         )
         target = self.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page, encoding="utf-8")
         if path != "404.html":
             self.pages.append(path)
-            self.page_dates[path] = self.meta_dates(path, category)[0]
+            self.page_dates[path] = updated
+
+    def brand_og(self, slug, b):
+        """로봇 브랜드: 모델 표 첫 행 사진, 없으면 사진 있는 다음 행, 그래도 없으면 대표 사진."""
+        for m in b["models"]:
+            url = self.model_shot(slug, m["model"])
+            if url:
+                return url
+        return self.hero_pick(slug)[0]
+
+    def stick_og(self, b):
+        """무선 브랜드: 모델 표 첫 행 사진, 없으면 대표 사진."""
+        rows = self.stick_rows(b)
+        return rows[0][1]["productImage"] if rows else self.stick_pick(b)[0]
+
+    def og_default(self):
+        """홈 '브랜드별 대표 모델' 첫 카드 사진(사진 없는 페이지의 og:image)."""
+        return self.hero_pick(self.brands[0]["slug"])[0]
+
+    def og_tags(self, url):
+        """og:image 메타 태그. 페이지에 이미 쓰는 쿠팡 CDN 주소를 그대로, 크기는 썸네일 경로(492x492ex)에서."""
+        url = url or self.og_default()
+        if not url or not str(url).startswith("https://"):
+            return ""
+        tags = f'<meta property="og:image" content="{e(url)}">'
+        size = re.search(r"/(\d+)x(\d+)[a-z]*/", url)
+        if size:
+            tags += (f'\n<meta property="og:image:width" content="{size.group(1)}">'
+                     f'\n<meta property="og:image:height" content="{size.group(2)}">')
+        return tags
 
     def updated_for(self, category):
         return self.stick.get("updated", self.cfg["updated"]) if category == "stick" else self.cfg["updated"]
 
-    def meta_dates(self, path, category="robot"):
-        """(dateModified, datePublished): 페이지 content 의 updated(없으면 카테고리 날짜),
-        게시일은 그 content 파일이 처음 추가된 커밋 날짜(없으면 updated)."""
-        f = content_file(path)
-        modified = self.updated_for(category)
-        if f.exists():
-            try:
-                modified = load_json(f).get("updated") or modified
-            except (OSError, ValueError):
-                pass
-        published = (git_added(f) if f.exists() else None) or modified
-        return modified, min(published, modified)
-
     def article_ld(self, title, description, path, category="robot"):
-        modified, published = self.meta_dates(path, category)
         return {
             "@context": "https://schema.org",
             "@type": "Article",
             "headline": title,
             "description": description,
             "inLanguage": "ko",
-            "dateModified": modified,
-            "datePublished": published,
+            "dateModified": self.updated_for(category),
+            "datePublished": self.updated_for(category),
             "mainEntityOfPage": self.base + url_of(path),
             "author": {"@type": "Organization", "name": self.cfg["name"]},
             "publisher": {"@type": "Organization", "name": self.cfg["name"]},
@@ -1062,7 +1028,8 @@ class Site:
             "name": self.cfg["name"], "url": self.base, "inLanguage": "ko",
             "description": c["description"],
         }]
-        self.write_page("index.html", c["title"], c["description"], body, ld, og_type="website")
+        self.write_page("index.html", c["title"], c["description"], body, ld, og_type="website",
+                        og_image=self.og_default())
 
     def build_brand(self, b):
         slug = b["slug"]
@@ -1119,7 +1086,8 @@ class Site:
                               prod["date"], prod["source"])
         self.write_page(path, b["title"], b["description"], body,
                         [self.article_ld(b["title"], b["description"], path)],
-                        breadcrumb=[("홈", ""), (b["name"], path)])
+                        breadcrumb=[("홈", ""), (b["name"], path)],
+                        og_image=self.brand_og(slug, b))
 
     def build_checklist(self):
         c = load_json(CONTENT / "checklist.json")
@@ -1306,7 +1274,8 @@ class Site:
                               dates[0], "api" if sources == {"api"} else "snapshot")
         self.write_page(path, c["title"], c["description"], body,
                         [self.article_ld(c["title"], c["description"], path, "stick")],
-                        breadcrumb=[("홈", ""), ("무선청소기", path)], category="stick")
+                        breadcrumb=[("홈", ""), ("무선청소기", path)], category="stick",
+                        og_image=self.stick_pick(self.stick_brands[0])[0])
 
     def build_stick_brand(self, b):
         key, slug = b["key"], b["slug"]
@@ -1379,7 +1348,8 @@ class Site:
         self.write_page(path, b["title"], b["description"], body,
                         [self.article_ld(b["title"], b["description"], path, "stick")],
                         breadcrumb=[("홈", ""), ("무선청소기", "stick-vac.html"), (b["name"], path)],
-                        category="stick")
+                        category="stick",
+                        og_image=self.stick_og(b))
 
     def build_404(self):
         body = ("<h1>이 페이지는 없어요</h1>"
