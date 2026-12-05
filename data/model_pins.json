@@ -1,6 +1,6 @@
 {
   "note": "쿠팡 파트너스 API로 확인한 모델별 상품 스냅샷. API 검색에 그 모델이 없을 때 표·대표 사진 폴백으로만 씁니다.",
-  "updated": "2026-12-04",
+  "updated": "2026-12-05",
   "pins": {
     "roborock|S10 MaxV Ultra": {
       "model": "S10 MaxV Ultra",
@@ -649,6 +649,15 @@
       "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=8783582687&itemId=25558077270&vendorItemId=92549428653&traceid=V0-153-6a5b140f5312d361&requestid=20261204141044231113733148&token=31850C%7CGM&pt=0&slot=1",
       "isRocket": true,
       "checked": "2026-12-04"
+    },
+    "stick-shark|에보파워 LC152KRIV": {
+      "model": "에보파워 LC152KRIV",
+      "productName": "샤크 에보파워시스템 FIT+ 무선 스틱 청소기, 아이보리 화이트, LC152KRIV",
+      "productPrice": 831420,
+      "productImage": "https://thumbnail.coupangcdn.com/thumbnails/remote/492x492ex/image/vendor_inventory/7c89/f98bb2c164d00881ae77c51c6a001cbe6a2fb131d9a0a2ea0f69e6c49b4a.jpg",
+      "productUrl": "https://link.coupang.com/re/AFFSDP?lptag=AF1698500&pageKey=9662835787&itemId=28887854809&vendorItemId=95820537592&traceid=V0-153-8b6ab93708a85396&clickBeacon=310d7b10-f06b-11f1-8b6d-e2ef5173f1de%7E3&requestid=20261205141739974127029517&token=31850C%7CMIXED&pt=1&slot=4",
+      "isRocket": false,
+      "checked": "2026-12-05"
     }
   }
 }
