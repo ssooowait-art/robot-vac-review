@@ -12,7 +12,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGES = [("home", "index.html"), ("dw-lg", "dishwasher/brands/lg.html"), ("food-waste", "food-waste.html"),
-         ("clothing-care", "clothing-care.html"), ("air-purifier", "air-purifier.html")]
+         ("clothing-care", "clothing-care.html"), ("air-purifier", "air-purifier.html"),
+         ("stick-dyson", "stick-vac/brands/dyson.html"), ("about", "about.html"),
+         ("roborock", "brands/roborock.html")]
 WIDTHS = [(390, 844), (1280, 900)]
 
 
