@@ -398,7 +398,7 @@ class CategorySite(build.Site):
             rows = [r[:-1] for r in rows]
         if rows:
             heads = ["모델", f"쿠팡 가격({date} 확인)", "방식·용량"] + (["메모"] if show_memo else [])
-            inner = table(heads, rows, f'{b["name"]} 모델별 가격', build.model_cols(len(heads)))
+            inner = table(heads, rows, f'{b["name"]} 모델별 가격', "cat3" if len(heads) == 3 else build.model_cols(len(heads)))
             inner += ('<p class="note">방식과 용량은 제조사 표기와 쿠팡 상품명 기준이에요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
         else:

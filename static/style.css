@@ -275,9 +275,12 @@ td .evi { font-size: 0.8rem; }
   .table-wrap table.cols-about col:nth-child(1) { width: 24%; }
   .table-wrap table.cols-about col:nth-child(2) { width: 48%; }
   .table-wrap table.cols-about col:nth-child(3) { width: 28%; }
-  .table-wrap table.cols-model3 col:nth-child(1) { width: 28%; }
-  .table-wrap table.cols-model3 col:nth-child(2) { width: 17%; }
-  .table-wrap table.cols-model3 col:nth-child(3) { width: 55%; }
+  .table-wrap table.cols-model3 col:nth-child(1) { width: 22%; }
+  .table-wrap table.cols-model3 col:nth-child(2) { width: 24%; }
+  .table-wrap table.cols-model3 col:nth-child(3) { width: 54%; }
+  .table-wrap table.cols-cat3 col:nth-child(1) { width: 40%; }
+  .table-wrap table.cols-cat3 col:nth-child(2) { width: 24%; }
+  .table-wrap table.cols-cat3 col:nth-child(3) { width: 36%; }
   .table-wrap table.cols-model4 col:nth-child(1) { width: 25%; }
   .table-wrap table.cols-model4 col:nth-child(2) { width: 16%; }
   .table-wrap table.cols-model4 col:nth-child(3) { width: 16%; }
