@@ -164,11 +164,11 @@ class CategorySite(build.Site):
         return "\n".join(out)
 
     def write_page(self, path, title, description, body, ld=None, og_type="article",
-                   breadcrumb=None, category="robot", og_image=None):
+                   breadcrumb=None, category="robot", og_image=None, updated=None):
         hub = self.cat_map.get(category)
         if not hub:
             return super().write_page(path, title, description, body, ld, og_type, breadcrumb, category,
-                                      og_image)
+                                      og_image, updated)
         # build.Site.write_page 와 같고, 제목 접미어는 사이트 이름
         updated = self.updated_for(category)
         root = "../" * path.count("/")
@@ -350,7 +350,7 @@ class CategorySite(build.Site):
         body += self.section(
             "cost-h", co["title"],
             table(co["heads"], [[e(x) for x in r] for r in co["rows"]], f'{hub["name"]} {co["title"]}',
-                  build.COLS_THREE if co["heads"][0] == "브랜드" and len(co["heads"]) == 3 else None) + note,
+                  build.cost_cols(co["heads"])) + note,
             co.get("intro", ""))
 
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(hub["dont_buy"]))
@@ -398,7 +398,7 @@ class CategorySite(build.Site):
             rows = [r[:-1] for r in rows]
         if rows:
             heads = ["모델", f"쿠팡 가격({date} 확인)", "방식·용량"] + (["메모"] if show_memo else [])
-            inner = table(heads, rows, f'{b["name"]} 모델별 가격')
+            inner = table(heads, rows, f'{b["name"]} 모델별 가격', build.model_cols(len(heads)))
             inner += ('<p class="note">방식과 용량은 제조사 표기와 쿠팡 상품명 기준이에요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
         else:
@@ -411,7 +411,8 @@ class CategorySite(build.Site):
         body += self.section(
             "cost-h", co.get("title", "비용과 AS"),
             table(co.get("heads", ["항목", "금액", "어디서, 언제"]), [[e(x) for x in r] for r in co["rows"]],
-                  f'{b["name"]} {co.get("title", "비용과 AS")}'), co.get("intro", ""))
+                  f'{b["name"]} {co.get("title", "비용과 AS")}',
+                  build.cost_cols(co.get("heads", ["항목", "금액", "어디서, 언제"]))), co.get("intro", ""))
         if b.get("more"):
             body += self.section("x-h", "그 밖에 눈에 걸린 것", self.evi_list(b["more"]))
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(b["dont_buy"]))

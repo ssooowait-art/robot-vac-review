@@ -497,7 +497,22 @@ COLS_THREE = ("three", 3)   # 3열 표: 브랜드 / 값 / 비고
 COLS_ALT = ("alt", 4)       # /alternatives: 이런 집 / 이건 피하고 / 대신 이렇게 / 어디서 봤나
 
 
+def model_cols(n):
+    """모델 표 3열·4열 클래스, 그 밖의 열 수는 열 폭 없음."""
+    return {3: "model3", 4: "model4"}.get(n)
+
+
+def cost_cols(heads):
+    """비용 표: 항목/금액(내용)/어디서 → cost, 브랜드 3열 → three, 브랜드 4열 → hub4."""
+    if heads and heads[0] == "브랜드":
+        return {3: COLS_THREE, 4: "hub4"}.get(len(heads))
+    return "cost" if len(heads) == 3 else None
+
+
 def table(headers, rows, caption, cols=None):
+    """cols: 클래스 이름 문자열(열 수는 headers 길이) 또는 (이름, 열 수) 튜플."""
+    if isinstance(cols, str):
+        cols = (cols, len(headers))
     if cols and cols[1] != len(headers):
         cols = None
     colgroup = ("<colgroup>" + "<col>" * cols[1] + "</colgroup>") if cols else ""
@@ -593,8 +608,8 @@ class Site:
         return "\n".join(out)
 
     def write_page(self, path, title, description, body, ld=None, og_type="article",
-                   breadcrumb=None, category="robot", og_image=None):
-        updated = self.updated_for(category)
+                   breadcrumb=None, category="robot", og_image=None, updated=None):
+        updated = updated or self.updated_for(category)
         depth = path.count("/")
         root = "../" * depth
         canonical = self.base + url_of(path)
@@ -947,7 +962,8 @@ class Site:
     def build_home(self):
         c = load_json(CONTENT / "home.json")
         names = {b["slug"]: b["name"] for b in self.brands}
-        body = self.header(c["h1"], c["lead"])
+        home_updated = c.get("updated") or self.cfg["updated"]  # 홈에는 무선·생활가전 섹션도 있어 따로 둔다
+        body = self.header(c["h1"], c["lead"], home_updated)
         body += self.section("sum-h", "먼저 세 줄로",
                              '<ol class="summary">' + "".join(f"<li>{e(s)}</li>" for s in c["summary"]) + "</ol>")
 
@@ -989,13 +1005,13 @@ class Site:
             rows.append([f'{thumb}<a href="brands/{b["slug"]}">{e(b["name"])}</a>',
                          e(b["rep"]), dist, low])
         body += self.section("cmp-h", "다섯 브랜드 나란히 보기",
-                             table(["브랜드", "제일 많이 나온 불만", "별점", "1~3점 비율"], rows, "브랜드마다 많이 나온 불만과 별점"),
+                             table(["브랜드", "제일 많이 나온 불만", "별점", "1~3점 비율"], rows, "브랜드마다 많이 나온 불만과 별점", "home1"),
                              c["compare_intro"])
 
         a = c["as_stats"]
         rows = [[e(r["brand"]), e(r["count"]), e(r["neg"]), e(r["note"])] for r in a["rows"]]
         body += self.section("as-h", "AS 얘기는 브랜드마다 달라요",
-                             table(["브랜드", "분석한 글", "부정 비율", "주로 나온 불만"], rows, "브랜드마다 AS 얘기")
+                             table(["브랜드", "분석한 글", "부정 비율", "주로 나온 불만"], rows, "브랜드마다 AS 얘기", "home2")
                              + f'<p class="note">{e(a["source"])}</p>', a["intro"])
 
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(c["dont_buy"]))
@@ -1026,10 +1042,10 @@ class Site:
         ld = [{
             "@context": "https://schema.org", "@type": "WebSite",
             "name": self.cfg["name"], "url": self.base, "inLanguage": "ko",
-            "description": c["description"],
+            "description": c["description"], "dateModified": home_updated,
         }]
         self.write_page("index.html", c["title"], c["description"], body, ld, og_type="website",
-                        og_image=self.og_default())
+                        og_image=self.og_default(), updated=home_updated)
 
     def build_brand(self, b):
         slug = b["slug"]
@@ -1145,7 +1161,7 @@ class Site:
                     f'<li><p class="evi-row">{self.badge({"type": k})}</p><p>{e(v)}</p></li>' for k, v in s["badges"]) + "</ul>"
             if s.get("sources"):
                 rows = [[e(x[0]), e(x[1]), e(x[2])] for x in s["sources"]]
-                body += table(["무엇을", "얼마나", "언제"], rows, "읽은 자료와 날짜")
+                body += table(["무엇을", "얼마나", "언제"], rows, "읽은 자료와 날짜", "about")
             if s.get("link"):
                 body += (f'<p><a href="{e(s["link"]["href"])}" rel="noopener">'
                          f'{e(s["link"]["label"])}</a></p>')
@@ -1314,8 +1330,8 @@ class Site:
                         + [e(m[k]) for k, _ in keep] + [e(", ".join(extra))])
         date = self.products[key]["date"]
         if rows:
-            inner = table(["모델", f"쿠팡 가격({date})"] + [lab for _, lab in keep] + ["사양과 메모"],
-                          rows, f'{b["name"]} 모델별 사양과 가격')
+            heads = ["모델", f"쿠팡 가격({date})"] + [lab for _, lab in keep] + ["사양과 메모"]
+            inner = table(heads, rows, f'{b["name"]} 모델별 사양과 가격', model_cols(len(heads)))
             inner += ('<p class="note">무게, 사용시간, 사양은 제조사 표기예요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
         else:
@@ -1337,7 +1353,7 @@ class Site:
         body += self.section(
             "cost-h", "AS랑 배터리 교체비",
             table(["항목", "금액", "어디서, 언제"], [[e(x) for x in r] for r in co["rows"]],
-                  f'{b["name"]} AS와 배터리 교체비'), co["intro"])
+                  f'{b["name"]} AS와 배터리 교체비', "cost"), co["intro"])
         if b.get("more"):
             body += self.section("x-h", "그 밖에 눈에 걸린 것", self.evi_list(b["more"]))
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(b["dont_buy"]))

@@ -264,7 +264,32 @@ td .evi { font-size: 0.8rem; }
   .table-wrap table.cols-alt col:nth-child(2) { width: 26%; }
   .table-wrap table.cols-alt col:nth-child(3) { width: 28%; }
   .table-wrap table.cols-alt col:nth-child(4) { width: 20%; }
-  .table-wrap table.cols td:nth-child(2)[data-label*="가격"] { white-space: nowrap; }
+  .table-wrap table.cols-home1 col:nth-child(1) { width: 16%; }
+  .table-wrap table.cols-home1 col:nth-child(2) { width: 34%; }
+  .table-wrap table.cols-home1 col:nth-child(3) { width: 32%; }
+  .table-wrap table.cols-home1 col:nth-child(4) { width: 18%; }
+  .table-wrap table.cols-home2 col:nth-child(1) { width: 14%; }
+  .table-wrap table.cols-home2 col:nth-child(2) { width: 14%; }
+  .table-wrap table.cols-home2 col:nth-child(3) { width: 14%; }
+  .table-wrap table.cols-home2 col:nth-child(4) { width: 58%; }
+  .table-wrap table.cols-about col:nth-child(1) { width: 24%; }
+  .table-wrap table.cols-about col:nth-child(2) { width: 48%; }
+  .table-wrap table.cols-about col:nth-child(3) { width: 28%; }
+  .table-wrap table.cols-model3 col:nth-child(1) { width: 28%; }
+  .table-wrap table.cols-model3 col:nth-child(2) { width: 17%; }
+  .table-wrap table.cols-model3 col:nth-child(3) { width: 55%; }
+  .table-wrap table.cols-model4 col:nth-child(1) { width: 25%; }
+  .table-wrap table.cols-model4 col:nth-child(2) { width: 16%; }
+  .table-wrap table.cols-model4 col:nth-child(3) { width: 16%; }
+  .table-wrap table.cols-model4 col:nth-child(4) { width: 43%; }
+  .table-wrap table.cols-cost col:nth-child(1) { width: 36%; }
+  .table-wrap table.cols-cost col:nth-child(2) { width: 32%; }
+  .table-wrap table.cols-cost col:nth-child(3) { width: 32%; }
+  .table-wrap table.cols-hub4 col:nth-child(1) { width: 18%; }
+  .table-wrap table.cols-hub4 col:nth-child(2) { width: 30%; }
+  .table-wrap table.cols-hub4 col:nth-child(3) { width: 26%; }
+  .table-wrap table.cols-hub4 col:nth-child(4) { width: 26%; }
+  .table-wrap table.cols-model td:nth-child(2)[data-label*="가격"] { white-space: nowrap; }  /* 날짜가 붙는 다른 가격 칸은 날짜만 다음 줄로 */
 }
 @media (max-width: 39.99rem) {
   .table-wrap td:empty { display: none; }
