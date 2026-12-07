@@ -964,7 +964,7 @@ class Site:
         names = {b["slug"]: b["name"] for b in self.brands}
         home_updated = c.get("updated") or self.cfg["updated"]  # 홈에는 무선·생활가전 섹션도 있어 따로 둔다
         body = self.header(c["h1"], c["lead"], home_updated)
-        body += self.section("sum-h", "먼저 세 줄로",
+        body += self.section("sum-h", c.get("summary_heading", "먼저 세 줄로"),
                              '<ol class="summary">' + "".join(f"<li>{e(s)}</li>" for s in c["summary"]) + "</ol>")
 
         shots = ""
