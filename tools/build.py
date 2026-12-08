@@ -509,6 +509,18 @@ def cost_cols(heads):
     return "cost" if len(heads) == 3 else None
 
 
+MODEL_LINK_NOTE = ('<p class="note">모델 이름이나 사진을 누르면 그 모델 쿠팡 상품 페이지로 이동해요. '
+                   '제휴 링크입니다.</p>')
+
+
+def model_link(item, inner):
+    """모델 표 첫 칸(썸네일+모델명)을 그 행 상품의 productUrl 로 감싼다. 매칭 상품이 없으면 그대로."""
+    url = (item or {}).get("productUrl")
+    if not url:
+        return inner
+    return f'<a href="{e(url)}" target="_blank" rel="sponsored nofollow noopener">{inner}</a>'
+
+
 def table(headers, rows, caption, cols=None):
     """cols: 클래스 이름 문자열(열 수는 headers 길이) 또는 (이름, 열 수) 튜플."""
     if isinstance(cols, str):
@@ -1081,13 +1093,15 @@ class Site:
         rows = []
         for m in b["models"]:
             price = self.seed_price(slug, m["model"])
-            thumb = self.img(self.model_shot(slug, m["model"]), f'{b["name"]} {m["model"]} 제품 사진',
+            item = self.model_match(slug, m["model"])
+            thumb = self.img(item["productImage"] if item else "", f'{b["name"]} {m["model"]} 제품 사진',
                              "tbl-thumb", 40)
-            rows.append([thumb + e(m["model"]), won(price) if price else "—", e(m["said"]), e(m["check"])])
+            rows.append([model_link(item, thumb + e(m["model"])), won(price) if price else "—", e(m["said"]), e(m["check"])])
         body += self.section(
             "m-h", "모델별로 보면",
             table(["모델", f'확인한 가격({self.snapshot["snapshot_date"]})', "후기에서 나온 말", "사기 전에 볼 것"],
                   rows, f'{b["name"]} 모델별 후기와 가격', COLS_MODEL)
+            + MODEL_LINK_NOTE
             + '<p class="note">가격은 적힌 날짜에 본 거라 지금은 다를 수 있어요. 크기나 성능 숫자는 제조사 표기입니다.</p>')
 
         if b.get("more"):
@@ -1121,6 +1135,13 @@ class Site:
             )
         body += "</ol>"
         body += '<p><button type="button" id="reset-checks" class="btn-plain" hidden>체크 다 지우기</button></p>'
+        cats = [("stick-vac", "무선청소기"), ("food-waste", "음식물처리기"), ("dishwasher", "식기세척기"),
+                ("dryer", "건조기"), ("clothing-care", "의류관리기"), ("air-purifier", "공기청정기")]
+        body += self.section(
+            "more-h", "이 체크리스트는 로봇청소기 기준이에요",
+            '<p>무선청소기랑 음식물처리기·식기세척기·건조기·의류관리기·공기청정기도 같은 방식으로 '
+            '쿠팡 1~3점 후기만 읽고 정리했어요.</p><ul>'
+            + "".join(f'<li><a href="{h}">{e(n)}</a></li>' for h, n in cats) + "</ul>")
         body += f'<p class="note">{e(c["footnote"])}</p>'
         self.write_page(path, c["title"], c["description"], body,
                         [self.article_ld(c["title"], c["description"], path)],
@@ -1326,12 +1347,13 @@ class Site:
             price = won(item["productPrice"])
             if self.is_pin(item) and item.get("date"):
                 price += f' ({e(item["date"])})'
-            rows.append([thumb + e(m["model"]), price]
+            rows.append([model_link(item, thumb + e(m["model"])), price]
                         + [e(m[k]) for k, _ in keep] + [e(", ".join(extra))])
         date = self.products[key]["date"]
         if rows:
             heads = ["모델", f"쿠팡 가격({date})"] + [lab for _, lab in keep] + ["사양과 메모"]
             inner = table(heads, rows, f'{b["name"]} 모델별 사양과 가격', model_cols(len(heads)))
+            inner += MODEL_LINK_NOTE
             inner += ('<p class="note">무게, 사용시간, 사양은 제조사 표기예요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
         else:

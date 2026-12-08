@@ -391,7 +391,7 @@ class CategorySite(build.Site):
         rows = []
         for m, item in found:
             thumb = self.img(item["productImage"], self.alt(b["name"], self.label(m)), "tbl-thumb", 40)
-            row = [thumb + e(self.label(m)), self.price_cell(item, date), e(m.get("kind", ""))]
+            row = [build.model_link(item, thumb + e(self.label(m))), self.price_cell(item, date), e(m.get("kind", ""))]
             rows.append(row + [e(m.get("memo", ""))])
         show_memo = any(m.get("memo") for m, _ in found)
         if not show_memo:
@@ -399,6 +399,7 @@ class CategorySite(build.Site):
         if rows:
             heads = ["모델", f"쿠팡 가격({date} 확인)", "방식·용량"] + (["메모"] if show_memo else [])
             inner = table(heads, rows, f'{b["name"]} 모델별 가격', "cat3" if len(heads) == 3 else build.model_cols(len(heads)))
+            inner += build.MODEL_LINK_NOTE
             inner += ('<p class="note">방식과 용량은 제조사 표기와 쿠팡 상품명 기준이에요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
         else:
