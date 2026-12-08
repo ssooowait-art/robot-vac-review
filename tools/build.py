@@ -1140,7 +1140,7 @@ class Site:
         body += self.section(
             "more-h", "이 체크리스트는 로봇청소기 기준이에요",
             '<p>무선청소기랑 음식물처리기·식기세척기·건조기·의류관리기·공기청정기도 같은 방식으로 '
-            '쿠팡 1~3점 후기만 읽고 정리했어요.</p><ul>'
+            '쿠팡 1~3점 후기만 읽고 정리했어요.</p><ul class="cat-links">'
             + "".join(f'<li><a href="{h}">{e(n)}</a></li>' for h, n in cats) + "</ul>")
         body += f'<p class="note">{e(c["footnote"])}</p>'
         self.write_page(path, c["title"], c["description"], body,

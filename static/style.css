@@ -221,9 +221,14 @@ td .evi { font-size: 0.8rem; }
 }
 
 /* ── 생활가전 카테고리 추가: 5개 탭, 카테고리 카드, 데스크톱 넓은 표 ── */
-.cat-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.cat-tabs a { grid-column: span 2; min-width: 0; padding: 0.45rem 0.25rem; font-size: 0.9rem; }
-.cat-tabs a:last-child:nth-child(3n+1) { grid-column: 3 / span 2; }
+.cat-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cat-tabs a { min-width: 0; padding: 0.4rem 0.1rem; font-size: 0.8rem; }
+@media (max-width: 23.99rem) {
+  .cat-tabs { gap: 0.25rem; }
+  .cat-tabs a { font-size: 0.75rem; }
+}
+.cat-links { list-style: none; padding: 0; margin: 0.75rem 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.cat-links a { display: inline-block; padding: 0.35rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; text-decoration: none; color: var(--text); font-weight: 600; font-size: 0.9rem; background: var(--bg); }
 .cat-cards { list-style: none; padding: 0; margin: 0.75rem 0; display: grid; gap: 0.75rem; grid-template-columns: 1fr; }
 .cat-cards a { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0.25rem 0.75rem; align-items: center; text-decoration: none; color: var(--text); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.6rem; background: var(--surface); }
 .cat-cards .shot-box { grid-row: span 2; }
@@ -232,7 +237,7 @@ td .evi { font-size: 0.8rem; }
 .cat-cards a.no-shot { grid-template-columns: 1fr; }
 @media (min-width: 40rem) {
   .cat-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .cat-tabs a, .cat-tabs a:last-child:nth-child(3n+1) { grid-column: auto; min-width: 0; padding: 0.45rem 0.4rem; font-size: 0.95rem; }
+  .cat-tabs a { min-width: 0; padding: 0.45rem 0.4rem; font-size: 0.95rem; }
   .cat-cards { grid-template-columns: repeat(2, 1fr); }
   .cat-cards a { grid-template-columns: 1fr; align-items: start; }
   .cat-cards .shot-box { grid-row: auto; }
