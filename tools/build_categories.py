@@ -402,6 +402,7 @@ class CategorySite(build.Site):
             inner += build.MODEL_LINK_NOTE
             inner += ('<p class="note">방식과 용량은 제조사 표기와 쿠팡 상품명 기준이에요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
+            inner += build.compare_note(f"{root}{hub['slug']}#cmp-h", hub["name"], len(hub["brands"]))
         else:
             inner = '<p class="note">쿠팡에서 사진까지 확인된 모델이 아직 없어요.</p>'
         body += self.section("m-h", "모델별로 보면", inner)

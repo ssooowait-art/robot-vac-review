@@ -513,6 +513,12 @@ MODEL_LINK_NOTE = ('<p class="note">모델 이름이나 사진을 누르면 그 
                    '제휴 링크입니다.</p>')
 
 
+def compare_note(href, name, count):
+    """모델 표 아래: 같은 카테고리 허브(홈)의 #cmp-h 비교 표로 가는 한 줄. 이름·브랜드 수는 content 에서."""
+    return (f'<p class="note">다른 브랜드 모델까지 같은 기준으로 보려면 '
+            f'<a href="{e(href)}">{e(name)} {count}개 브랜드 비교</a>에서 이어서 볼 수 있어요.</p>')
+
+
 def model_link(item, inner):
     """모델 표 첫 칸(썸네일+모델명)을 그 행 상품의 productUrl 로 감싼다. 매칭 상품이 없으면 그대로."""
     url = (item or {}).get("productUrl")
@@ -1102,7 +1108,8 @@ class Site:
             table(["모델", f'확인한 가격({self.snapshot["snapshot_date"]})', "후기에서 나온 말", "사기 전에 볼 것"],
                   rows, f'{b["name"]} 모델별 후기와 가격', COLS_MODEL)
             + MODEL_LINK_NOTE
-            + '<p class="note">가격은 적힌 날짜에 본 거라 지금은 다를 수 있어요. 크기나 성능 숫자는 제조사 표기입니다.</p>')
+            + '<p class="note">가격은 적힌 날짜에 본 거라 지금은 다를 수 있어요. 크기나 성능 숫자는 제조사 표기입니다.</p>'
+            + compare_note(f"{root}#cmp-h", self.home["category_name"], len(self.brands)))
 
         if b.get("more"):
             body += self.section("x-h", "그 밖에 눈에 걸린 것", self.evi_list(b["more"]))
@@ -1356,6 +1363,7 @@ class Site:
             inner += MODEL_LINK_NOTE
             inner += ('<p class="note">무게, 사용시간, 사양은 제조사 표기예요. '
                       '가격은 적힌 날짜에 본 거라 지금은 다를 수 있습니다.</p>')
+            inner += compare_note(f"{root}stick-vac#cmp-h", self.stick["name"], len(self.stick_brands))
         else:
             inner = '<p class="note">쿠팡에서 사진까지 확인된 모델이 아직 없어요.</p>'
         body += self.section("m-h", "모델별로 보면", inner)

@@ -47,7 +47,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
 .site-header { border-bottom: 1px solid var(--line); background: var(--surface); }
 .site-header .wrap { padding-top: 0.75rem; padding-bottom: 0.25rem; }
 .brand { font-weight: 700; font-size: 1.1rem; color: var(--text); text-decoration: none; }
-.site-nav { display: flex; gap: 0.25rem; overflow-x: auto; margin: 0.5rem -0.5rem 0; padding-bottom: 0.5rem; }
+.site-nav { display: flex; gap: 0.25rem; overflow-x: auto; margin: 0.5rem -0.5rem 0; padding-bottom: 0.5rem; scrollbar-width: none; -ms-overflow-style: none; }
+.site-nav::-webkit-scrollbar { display: none; }
 .site-nav a {
   flex: none; padding: 0.5rem 0.75rem; min-height: 2.75rem; display: inline-flex; align-items: center;
   border-radius: 0.5rem; text-decoration: none; color: var(--text); font-size: 0.95rem;
@@ -224,8 +225,8 @@ td .evi { font-size: 0.8rem; }
 .cat-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .cat-tabs a { min-width: 0; padding: 0.4rem 0.1rem; font-size: 0.8rem; }
 @media (max-width: 23.99rem) {
-  .cat-tabs { gap: 0.25rem; }
-  .cat-tabs a { font-size: 0.75rem; }
+  .cat-tabs { gap: 0.2rem; }
+  .cat-tabs a { font-size: 0.7rem; padding: 0.35rem 0.05rem; }
 }
 .cat-links { list-style: none; padding: 0; margin: 0.75rem 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .cat-links a { display: inline-block; padding: 0.35rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem; text-decoration: none; color: var(--text); font-weight: 600; font-size: 0.9rem; background: var(--bg); }
