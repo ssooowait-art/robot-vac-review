@@ -463,7 +463,7 @@ def product_card(p, root, price_date):
         price=won(p["productPrice"]),
         price_date=e(p.get("date") or price_date),
         image=img_src,
-        url=e(p["productUrl"]),
+        url=e(aff_url(p["productUrl"])),
         rocket=rocket,
     )
 
@@ -509,6 +509,26 @@ def cost_cols(heads):
     return "cost" if len(heads) == 3 else None
 
 
+AFF_SUBID = "sajimapagesdev"  # 쿠팡 파트너스 채널 ID: 리포트에서 사지마 유입을 따로 집계
+
+
+def aff_url(url):
+    """제휴 링크 출력 직전 정규화: link.coupang.com 링크에 subid 가 없으면 subid=sajimapagesdev 를 붙인다.
+
+    검색 API·스냅샷·핀(data/model_pins.json, 봇이 계속 갱신) 어디서 온 URL이든 렌더 단계에서 같이 덮인다.
+    이미 subid 가 있거나 link.coupang.com 이 아닌 URL은 그대로 둔다.
+    """
+    if not url:
+        return url
+    parts = urllib.parse.urlsplit(url)
+    if parts.hostname != "link.coupang.com":
+        return url
+    if any(k.lower() == "subid" for k, _ in urllib.parse.parse_qsl(parts.query, keep_blank_values=True)):
+        return url
+    query = f"{parts.query}&subid={AFF_SUBID}" if parts.query else f"subid={AFF_SUBID}"
+    return urllib.parse.urlunsplit(parts._replace(query=query))
+
+
 MODEL_LINK_NOTE = ('<p class="note">모델 이름이나 사진을 누르면 그 모델 쿠팡 상품 페이지로 이동해요. '
                    '제휴 링크입니다.</p>')
 
@@ -524,7 +544,7 @@ def model_link(item, inner):
     url = (item or {}).get("productUrl")
     if not url:
         return inner
-    return f'<a href="{e(url)}" target="_blank" rel="sponsored nofollow noopener">{inner}</a>'
+    return f'<a href="{e(aff_url(url))}" target="_blank" rel="sponsored nofollow noopener">{inner}</a>'
 
 
 def table(headers, rows, caption, cols=None):
