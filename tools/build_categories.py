@@ -197,7 +197,7 @@ class CategorySite(build.Site):
             updated=e(updated),
             content=body,
             disclosure=DISCLOSURE,
-            jsonld="\n".join(jsonld(x) for x in ld_items),
+            jsonld="\n".join(jsonld(x) for x in self.with_article_image(ld_items, og_image)),
             og_image=self.og_tags(og_image),
         )
         target = self.out / path

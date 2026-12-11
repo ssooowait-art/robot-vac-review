@@ -678,7 +678,7 @@ class Site:
             updated=e(updated),
             content=body,
             disclosure=DISCLOSURE,
-            jsonld="\n".join(jsonld(x) for x in ld_items),
+            jsonld="\n".join(jsonld(x) for x in self.with_article_image(ld_items, og_image)),
             og_image=self.og_tags(og_image),
         )
         target = self.out / path
@@ -705,10 +705,29 @@ class Site:
         """홈 '브랜드별 대표 모델' 첫 카드 사진(사진 없는 페이지의 og:image)."""
         return self.hero_pick(self.brands[0]["slug"])[0]
 
-    def og_tags(self, url):
-        """og:image 메타 태그. 페이지에 이미 쓰는 쿠팡 CDN 주소를 그대로, 크기는 썸네일 경로(492x492ex)에서."""
+    def og_url(self, url):
+        """공유·구조화 데이터용 이미지 주소. 쿠팡 썸네일은 크기 경로(492x492ex)를 1200x1200ex 로 바꾼다.
+
+        본문 <img> 는 492 그대로. 크기 경로가 없는 주소는 바꾸지 않는다. 없으면 og_default().
+        """
         url = url or self.og_default()
         if not url or not str(url).startswith("https://"):
+            return ""
+        if urllib.parse.urlsplit(url).hostname == "thumbnail.coupangcdn.com":
+            url = re.sub(r"(/thumbnails/remote/)\d+x\d+ex/", r"\g<1>1200x1200ex/", url, count=1)
+        return url
+
+    def with_article_image(self, ld_items, og_image):
+        """Article JSON-LD 에 image(필수 속성)를 그 페이지 og:image 와 같은 주소로 넣는다."""
+        url = self.og_url(og_image)
+        if not url:
+            return ld_items
+        return [dict(x, image=[url]) if x.get("@type") == "Article" else x for x in ld_items]
+
+    def og_tags(self, url):
+        """og:image 메타 태그. 쿠팡 CDN 주소를 1200px 경로로(og_url), 크기는 그 경로에서."""
+        url = self.og_url(url)
+        if not url:
             return ""
         tags = f'<meta property="og:image" content="{e(url)}">'
         size = re.search(r"/(\d+)x(\d+)[a-z]*/", url)
