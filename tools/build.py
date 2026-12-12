@@ -607,6 +607,7 @@ class Site:
         self.pins = load_pins()
         self.pages = []  # sitemap 용 경로
         self.page_dates = {}
+        self.page_images = {}  # 이미지 사이트맵: 경로 → (og:image 주소, 제목)
         self.home = load_json(CONTENT / "home.json")
         self._token_cache = {}
         self.asset_ver = ""
@@ -684,9 +685,7 @@ class Site:
         target = self.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page, encoding="utf-8")
-        if path != "404.html":
-            self.pages.append(path)
-            self.page_dates[path] = updated
+        self.remember_page(path, title, og_image, updated)
 
     def brand_og(self, slug, b):
         """로봇 브랜드: 모델 표 첫 행 사진, 없으면 사진 있는 다음 행, 그래도 없으면 대표 사진."""
@@ -718,11 +717,28 @@ class Site:
         return url
 
     def with_article_image(self, ld_items, og_image):
-        """Article JSON-LD 에 image(필수 속성)를 그 페이지 og:image 와 같은 주소로 넣는다."""
+        """Article JSON-LD 에 image(필수 속성)를 그 페이지 og:image 와 같은 주소로 넣고,
+        맨 앞에 사이트 Organization 노드(@id)를 둔다. Article·WebSite 는 이 @id 를 참조한다."""
         url = self.og_url(og_image)
-        if not url:
-            return ld_items
-        return [dict(x, image=[url]) if x.get("@type") == "Article" else x for x in ld_items]
+        if url:
+            ld_items = [dict(x, image=[url]) if x.get("@type") == "Article" else x for x in ld_items]
+        return [self.org_node()] + list(ld_items)
+
+    @property
+    def org_id(self):
+        return self.base + "#org"
+
+    def org_node(self):
+        return {"@context": "https://schema.org", "@id": self.org_id, "@type": "Organization",
+                "name": self.cfg["name"], "url": self.base}
+
+    def remember_page(self, path, title, og_image, updated):
+        """sitemap 용: 경로·lastmod·대표 이미지(og:image 와 같은 1200px 주소)·제목(접미어 없는 title)."""
+        if path == "404.html":
+            return
+        self.pages.append(path)
+        self.page_dates[path] = updated
+        self.page_images[path] = (self.og_url(og_image), title)
 
     def og_tags(self, url):
         """og:image 메타 태그. 쿠팡 CDN 주소를 1200px 경로로(og_url), 크기는 그 경로에서."""
@@ -749,8 +765,8 @@ class Site:
             "dateModified": self.updated_for(category),
             "datePublished": self.updated_for(category),
             "mainEntityOfPage": self.base + url_of(path),
-            "author": {"@type": "Organization", "name": self.cfg["name"]},
-            "publisher": {"@type": "Organization", "name": self.cfg["name"]},
+            "author": {"@id": self.org_id},
+            "publisher": {"@id": self.org_id},
         }
 
     def header(self, h1, lead, updated=None):
@@ -1100,6 +1116,7 @@ class Site:
             "@context": "https://schema.org", "@type": "WebSite",
             "name": self.cfg["name"], "url": self.base, "inLanguage": "ko",
             "description": c["description"], "dateModified": home_updated,
+            "publisher": {"@id": self.org_id},
         }]
         self.write_page("index.html", c["title"], c["description"], body, ld, og_type="website",
                         og_image=self.og_default(), updated=home_updated)
@@ -1474,11 +1491,15 @@ class Site:
         urls = ""
         for p in self.pages:
             loc = self.base + url_of(p)
+            img, title = self.page_images.get(p, ("", ""))
+            image = (f"<image:image><image:loc>{e(img)}</image:loc>"
+                     f"<image:title>{e(title)}</image:title></image:image>") if img else ""
             urls += (f"  <url><loc>{e(loc)}</loc>"
-                     f"<lastmod>{e(self.page_dates.get(p, self.cfg['updated']))}</lastmod></url>\n")
+                     f"<lastmod>{e(self.page_dates.get(p, self.cfg['updated']))}</lastmod>{image}</url>\n")
         (self.out / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n'
-            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+            'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
             f"{urls}</urlset>\n", encoding="utf-8")
 
     def build_pins(self):
