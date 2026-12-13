@@ -755,15 +755,16 @@ class Site:
     def updated_for(self, category):
         return self.stick.get("updated", self.cfg["updated"]) if category == "stick" else self.cfg["updated"]
 
-    def article_ld(self, title, description, path, category="robot"):
+    def article_ld(self, title, description, path, category="robot", updated=None):
+        updated = updated or self.updated_for(category)
         return {
             "@context": "https://schema.org",
             "@type": "Article",
             "headline": title,
             "description": description,
             "inLanguage": "ko",
-            "dateModified": self.updated_for(category),
-            "datePublished": self.updated_for(category),
+            "dateModified": updated,
+            "datePublished": updated,
             "mainEntityOfPage": self.base + url_of(path),
             "author": {"@id": self.org_id},
             "publisher": {"@id": self.org_id},
@@ -1020,6 +1021,26 @@ class Site:
         p = f'<p class="sec-intro">{e(intro)}</p>' if intro else ""
         return f'<section aria-labelledby="{hid}"><h2 id="{hid}">{e(title)}</h2>{p}{inner}</section>'
 
+    FAQ_NOTE = "1~3점 후기에서 확인한 것만 적었어요. 숫자는 이 페이지 표와 같은 값이에요."
+
+    def faq_section(self, faq):
+        """'사기 전에 많이 묻는 것': 질문 h3, 답 p. 항상 펼쳐 둔다(접기·스크립트 없음)."""
+        if not faq:
+            return ""
+        items = "".join(f'<h3>{e(x["q"])}</h3><p>{e(x["a"])}</p>' for x in faq)
+        return self.section("faq-h", "사기 전에 많이 묻는 것",
+                            f'<p class="note">{e(self.FAQ_NOTE)}</p><div class="faq">{items}</div>')
+
+    def faq_ld(self, path, faq):
+        """FAQPage 노드(@id = 페이지 주소#faq). faq 가 없으면 빈 목록."""
+        if not faq:
+            return []
+        return [{
+            "@context": "https://schema.org", "@id": self.base + url_of(path) + "#faq", "@type": "FAQPage",
+            "mainEntity": [{"@type": "Question", "name": x["q"],
+                            "acceptedAnswer": {"@type": "Answer", "text": x["a"]}} for x in faq],
+        }]
+
     def evi_list(self, items):
         lis = "".join(f'<li><p class="evi-row">{self.badge(i["badge"])}</p><p>{e(i["text"])}</p></li>'
                       for i in items)
@@ -1088,6 +1109,7 @@ class Site:
                              + f'<p class="note">{e(a["source"])}</p>', a["intro"])
 
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(c["dont_buy"]))
+        body += self.faq_section(c.get("faq"))
 
         links = "".join(
             f'<li><a href="brands/{b["slug"]}"><strong>{e(b["h1"])}</strong><span class="sep">. </span>'
@@ -1117,7 +1139,7 @@ class Site:
             "name": self.cfg["name"], "url": self.base, "inLanguage": "ko",
             "description": c["description"], "dateModified": home_updated,
             "publisher": {"@id": self.org_id},
-        }]
+        }] + self.faq_ld("index.html", c.get("faq"))
         self.write_page("index.html", c["title"], c["description"], body, ld, og_type="website",
                         og_image=self.og_default(), updated=home_updated)
 
@@ -1331,7 +1353,8 @@ class Site:
         c = self.stick
         path = "stick-vac.html"
         body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 무선청소기</nav>'
-        body += self.header(c["h1"], c["lead"], self.updated_for("stick"))
+        hub_updated = c.get("hub_updated") or self.updated_for("stick")
+        body += self.header(c["h1"], c["lead"], hub_updated)
         body += self.section("card-h", c["cards_title"], self.stick_cards(""))
 
         picks = [(b, *self.stick_pick(b)) for b in self.stick_brands]
@@ -1366,6 +1389,7 @@ class Site:
             + f'<p class="note">{e(ba["note"])}</p>', ba["intro"])
 
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(c["dont_buy"]))
+        body += self.faq_section(c.get("faq"))
 
         picks = [self.stick_items(b)[0] for b in self.stick_brands if self.stick_items(b)]
         sources = {self.products[b["key"]]["source"] for b in self.stick_brands}
@@ -1373,9 +1397,10 @@ class Site:
         body += product_block(c["products_heading"], c["products_intro"], picks, "",
                               dates[0], "api" if sources == {"api"} else "snapshot")
         self.write_page(path, c["title"], c["description"], body,
-                        [self.article_ld(c["title"], c["description"], path, "stick")],
+                        [self.article_ld(c["title"], c["description"], path, "stick", hub_updated)]
+                        + self.faq_ld(path, c.get("faq")),
                         breadcrumb=[("홈", ""), ("무선청소기", path)], category="stick",
-                        og_image=self.stick_pick(self.stick_brands[0])[0])
+                        og_image=self.stick_pick(self.stick_brands[0])[0], updated=hub_updated)
 
     def build_stick_brand(self, b):
         key, slug = b["key"], b["slug"]

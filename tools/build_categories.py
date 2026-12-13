@@ -170,7 +170,7 @@ class CategorySite(build.Site):
             return super().write_page(path, title, description, body, ld, og_type, breadcrumb, category,
                                       og_image, updated)
         # build.Site.write_page 와 같고, 제목 접미어는 사이트 이름
-        updated = self.updated_for(category)
+        updated = updated or self.updated_for(category)
         root = "../" * path.count("/")
         ld_items = list(ld or [])
         if breadcrumb:
@@ -320,7 +320,8 @@ class CategorySite(build.Site):
         cat = hub["slug"]
         path = f"{cat}.html"
         body = f'<nav class="crumb" aria-label="위치"><a href="./">홈</a> › {e(hub["name"])}</nav>'
-        body += self.header(hub["h1"], hub["lead"], self.updated_for(cat))
+        hub_updated = hub.get("hub_updated") or self.updated_for(cat)
+        body += self.header(hub["h1"], hub["lead"], hub_updated)
         body += self.section("card-h", hub["cards_title"], self.cat_cards(hub, ""))
 
         rows = []
@@ -353,6 +354,7 @@ class CategorySite(build.Site):
             co.get("intro", ""))
 
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(hub["dont_buy"]))
+        body += self.faq_section(hub.get("faq"))
 
         picks = [self.cat_items(b)[0] for b in hub["brands"] if self.cat_items(b)]
         sources = {self.products[b["key"]]["source"] for b in hub["brands"]}
@@ -360,9 +362,10 @@ class CategorySite(build.Site):
         body += product_block(hub["products_heading"], hub["products_intro"], picks, "",
                               dates[0], "api" if sources == {"api"} else "snapshot")
         self.write_page(path, hub["title"], hub["description"], body,
-                        [self.article_ld(hub["title"], hub["description"], path, cat)],
+                        [self.article_ld(hub["title"], hub["description"], path, cat, hub_updated)]
+                        + self.faq_ld(path, hub.get("faq")),
                         breadcrumb=[("홈", ""), (hub["name"], path)], category=cat,
-                        og_image=self.cat_pick(hub["brands"][0])[0])
+                        og_image=self.cat_pick(hub["brands"][0])[0], updated=hub_updated)
 
     def build_cat_brand(self, hub, b):
         cat, key, slug = hub["slug"], b["key"], b["slug"]
