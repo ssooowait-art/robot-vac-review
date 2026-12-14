@@ -1148,7 +1148,8 @@ class Site:
         path = f"brands/{slug}.html"
         root = "../"
         body = f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › {e(b["name"])}</nav>'
-        body += self.header(b["h1"], b["tagline"])
+        bu = b.get("brand_updated")
+        body += self.header(b["h1"], b["tagline"], bu)
         url, label = self.hero_pick(slug)
         if url:
             hero_alt = f'{b["name"]} {label} 제품 사진'
@@ -1195,14 +1196,16 @@ class Site:
         body += self.section(
             "do-h", "그래도 산다면, 사기 전에 이 셋",
             '<ol class="steps">' + "".join(f"<li>{e(s)}</li>" for s in b["first3"]) + "</ol>")
+        body += self.faq_section(b.get("faq"))
 
         prod = self.products[slug]
         body += product_block(f'{b["name"]} 가격 보기', b["cta"], prod["items"][:6], root,
                               prod["date"], prod["source"])
         self.write_page(path, b["title"], b["description"], body,
-                        [self.article_ld(b["title"], b["description"], path)],
+                        [self.article_ld(b["title"], b["description"], path, updated=bu)]
+                        + self.faq_ld(path, b.get("faq")),
                         breadcrumb=[("홈", ""), (b["name"], path)],
-                        og_image=self.brand_og(slug, b))
+                        og_image=self.brand_og(slug, b), updated=bu)
 
     def build_checklist(self):
         c = load_json(CONTENT / "checklist.json")
@@ -1408,7 +1411,8 @@ class Site:
         root = "../../"
         body = (f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › '
                 f'<a href="{root}stick-vac">무선청소기</a> › {e(b["name"])}</nav>')
-        body += self.header(b["h1"], b["tagline"], self.updated_for("stick"))
+        bu = b.get("brand_updated") or self.updated_for("stick")
+        body += self.header(b["h1"], b["tagline"], bu)
 
         url, label, _ = self.stick_pick(b)
         if url:
@@ -1468,15 +1472,17 @@ class Site:
         if b.get("more"):
             body += self.section("x-h", "그 밖에 눈에 걸린 것", self.evi_list(b["more"]))
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(b["dont_buy"]))
+        body += self.faq_section(b.get("faq"))
 
         prod = self.products[key]
         body += product_block(f'{b["name"]} 무선청소기 가격 보기', b["cta"], self.stick_items(b)[:6], root,
                               prod["date"], prod["source"])
         self.write_page(path, b["title"], b["description"], body,
-                        [self.article_ld(b["title"], b["description"], path, "stick")],
+                        [self.article_ld(b["title"], b["description"], path, "stick", bu)]
+                        + self.faq_ld(path, b.get("faq")),
                         breadcrumb=[("홈", ""), ("무선청소기", "stick-vac.html"), (b["name"], path)],
                         category="stick",
-                        og_image=self.stick_og(b))
+                        og_image=self.stick_og(b), updated=bu)
 
     def build_404(self):
         body = ("<h1>이 페이지는 없어요</h1>"

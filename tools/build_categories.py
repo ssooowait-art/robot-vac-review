@@ -373,7 +373,8 @@ class CategorySite(build.Site):
         root = "../../"
         body = (f'<nav class="crumb" aria-label="위치"><a href="{root}">홈</a> › '
                 f'<a href="{root}{cat}">{e(hub["name"])}</a> › {e(b["name"])}</nav>')
-        body += self.header(b["h1"], b["tagline"], self.updated_for(cat))
+        bu = b.get("brand_updated") or self.updated_for(cat)
+        body += self.header(b["h1"], b["tagline"], bu)
 
         url, label, _, _ = self.cat_pick(b)
         if url:
@@ -420,14 +421,17 @@ class CategorySite(build.Site):
         if b.get("more"):
             body += self.section("x-h", "그 밖에 눈에 걸린 것", self.evi_list(b["more"]))
         body += self.section("no-h", "이런 집은 사지 마세요", self.dont_buy(b["dont_buy"]))
+        body += self.faq_section(b.get("faq"))
 
         prod = self.products[key]
         body += product_block(f'{b["name"]} {hub["name"]} 가격 보기', b["cta"], self.cat_items(b)[:6], root,
                               prod["date"], prod["source"])
         self.write_page(path, b["title"], b["description"], body,
-                        [self.article_ld(b["title"], b["description"], path, cat)],
+                        [self.article_ld(b["title"], b["description"], path, cat, bu)]
+                        + self.faq_ld(path, b.get("faq")),
                         breadcrumb=[("홈", ""), (hub["name"], f"{cat}.html"), (b["name"], path)],
-                        category=cat, og_image=found[0][1]["productImage"] if found else self.cat_pick(b)[0])
+                        category=cat, og_image=found[0][1]["productImage"] if found else self.cat_pick(b)[0],
+                        updated=bu)
 
     def home_cat_section(self):
         cards = ""
