@@ -1021,15 +1021,15 @@ class Site:
         p = f'<p class="sec-intro">{e(intro)}</p>' if intro else ""
         return f'<section aria-labelledby="{hid}"><h2 id="{hid}">{e(title)}</h2>{p}{inner}</section>'
 
-    FAQ_NOTE = "1~3점 후기에서 확인한 것만 적었어요. 숫자는 이 페이지 표와 같은 값이에요."
+    FAQ_NOTE = "이 페이지에 적어 둔 출처(상품평·후기, 제조사 사양, 공개 시험·사용기·기사)에서 확인한 것만 적었어요. 숫자는 이 페이지 표와 같은 값이에요."
 
-    def faq_section(self, faq):
+    def faq_section(self, faq, note=None):
         """'사기 전에 많이 묻는 것': 질문 h3, 답 p. 항상 펼쳐 둔다(접기·스크립트 없음)."""
         if not faq:
             return ""
         items = "".join(f'<h3>{e(x["q"])}</h3><p>{e(x["a"])}</p>' for x in faq)
         return self.section("faq-h", "사기 전에 많이 묻는 것",
-                            f'<p class="note">{e(self.FAQ_NOTE)}</p><div class="faq">{items}</div>')
+                            f'<p class="note">{e(note or self.FAQ_NOTE)}</p><div class="faq">{items}</div>')
 
     def faq_ld(self, path, faq):
         """FAQPage 노드(@id = 페이지 주소#faq). faq 가 없으면 빈 목록."""
@@ -1211,7 +1211,7 @@ class Site:
         c = load_json(CONTENT / "checklist.json")
         path = "checklist.html"
         body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 체크리스트</nav>'
-        body += self.header(c["h1"], c["lead"])
+        body += self.header(c["h1"], c["lead"], c.get("updated"))
         body += '<p class="progress" id="progress" aria-live="polite" hidden></p><ol class="checklist">'
         for i, q in enumerate(c["items"], 1):
             body += (
@@ -1231,15 +1231,17 @@ class Site:
             '쿠팡 1~3점 후기만 읽고 정리했어요.</p><ul class="cat-links">'
             + "".join(f'<li><a href="{h}">{e(n)}</a></li>' for h, n in cats) + "</ul>")
         body += f'<p class="note">{e(c["footnote"])}</p>'
+        body += self.faq_section(c.get("faq"), c.get("faq_note"))
         self.write_page(path, c["title"], c["description"], body,
-                        [self.article_ld(c["title"], c["description"], path)],
-                        breadcrumb=[("홈", ""), ("체크리스트", path)])
+                        [self.article_ld(c["title"], c["description"], path, updated=c.get("updated"))]
+                        + self.faq_ld(path, c.get("faq")),
+                        breadcrumb=[("홈", ""), ("체크리스트", path)], updated=c.get("updated"))
 
     def build_alternatives(self):
         c = load_json(CONTENT / "alternatives.json")
         path = "alternatives.html"
         body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 피할 조합</nav>'
-        body += self.header(c["h1"], c["lead"])
+        body += self.header(c["h1"], c["lead"], c.get("updated"))
         rows = []
         for r in c["rows"]:
             rows.append([
@@ -1250,9 +1252,11 @@ class Site:
             ])
         body += table(["이런 집이라면", "이건 피하고", "대신 이렇게", "어디서 봤나"], rows, "피하면 좋은 조합", COLS_ALT)
         body += f'<p class="note">{e(c["footnote"])}</p>'
+        body += self.faq_section(c.get("faq"), c.get("faq_note"))
         self.write_page(path, c["title"], c["description"], body,
-                        [self.article_ld(c["title"], c["description"], path)],
-                        breadcrumb=[("홈", ""), ("피할 조합", path)])
+                        [self.article_ld(c["title"], c["description"], path, updated=c.get("updated"))]
+                        + self.faq_ld(path, c.get("faq")),
+                        breadcrumb=[("홈", ""), ("피할 조합", path)], updated=c.get("updated"))
 
     def build_about(self):
         c = load_json(CONTENT / "about.json")
