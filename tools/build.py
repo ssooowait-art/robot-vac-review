@@ -1513,10 +1513,14 @@ class Site:
         assets.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()
         for f in sorted(STATIC.iterdir()):
-            if f.is_file():
+            if f.is_file() and f.name != "favicon.ico":
                 shutil.copy2(f, assets / f.name)
                 digest.update(f.read_bytes())
         self.asset_ver = digest.hexdigest()[:8]
+        # 브라우저·구글봇이 기본으로 요청하는 /favicon.ico는 루트에만 둔다(asset_ver 해시에는 넣지 않음)
+        ico = STATIC / "favicon.ico"
+        if ico.is_file():
+            shutil.copy2(ico, self.out / "favicon.ico")
 
     def build_meta(self):
         (self.out / ".nojekyll").write_text("", encoding="utf-8")
