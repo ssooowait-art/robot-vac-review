@@ -1262,7 +1262,7 @@ class Site:
         c = load_json(CONTENT / "about.json")
         path = "about.html"
         body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 소개</nav>'
-        body += self.header(c["h1"], c["lead"])
+        body += self.header(c["h1"], c["lead"], c.get("updated"))
         for s in c["sections"]:
             body += f'<section><h2>{e(s["title"])}</h2>'
             for p in s.get("paragraphs", []):
@@ -1279,9 +1279,11 @@ class Site:
                 body += (f'<p><a href="{e(s["link"]["href"])}" rel="noopener">'
                          f'{e(s["link"]["label"])}</a></p>')
             body += "</section>"
+        body += self.faq_section(c.get("faq"), c.get("faq_note"))
         self.write_page(path, c["title"], c["description"], body,
-                        [self.article_ld(c["title"], c["description"], path)],
-                        breadcrumb=[("홈", ""), ("소개", path)])
+                        [self.article_ld(c["title"], c["description"], path, updated=c.get("updated"))]
+                        + self.faq_ld(path, c.get("faq")),
+                        breadcrumb=[("홈", ""), ("소개", path)], updated=c.get("updated"))
 
     # ───────────── 무선청소기 ─────────────
 
@@ -1521,6 +1523,10 @@ class Site:
         ico = STATIC / "favicon.ico"
         if ico.is_file():
             shutil.copy2(ico, self.out / "favicon.ico")
+        # /favicon.svg도 루트에서 200이 되게(assets 복사·asset_ver 해시는 위 루프 그대로)
+        svg = STATIC / "favicon.svg"
+        if svg.is_file():
+            shutil.copy2(svg, self.out / "favicon.svg")
 
     def build_meta(self):
         (self.out / ".nojekyll").write_text("", encoding="utf-8")
