@@ -730,7 +730,9 @@ class Site:
 
     def org_node(self):
         return {"@context": "https://schema.org", "@id": self.org_id, "@type": "Organization",
-                "name": self.cfg["name"], "url": self.base}
+                "name": self.cfg["name"], "url": self.base,
+                "logo": {"@type": "ImageObject", "url": self.base + "apple-touch-icon.png",
+                         "width": 180, "height": 180}}
 
     def remember_page(self, path, title, og_image, updated):
         """sitemap 용: 경로·lastmod·대표 이미지(og:image 와 같은 1200px 주소)·제목(접미어 없는 title)."""
@@ -1515,7 +1517,7 @@ class Site:
         assets.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()
         for f in sorted(STATIC.iterdir()):
-            if f.is_file() and f.name != "favicon.ico":
+            if f.is_file() and f.name not in ("favicon.ico", "apple-touch-icon.png"):
                 shutil.copy2(f, assets / f.name)
                 digest.update(f.read_bytes())
         self.asset_ver = digest.hexdigest()[:8]
@@ -1523,6 +1525,9 @@ class Site:
         ico = STATIC / "favicon.ico"
         if ico.is_file():
             shutil.copy2(ico, self.out / "favicon.ico")
+        touch = STATIC / "apple-touch-icon.png"
+        if touch.is_file():
+            shutil.copy2(touch, self.out / "apple-touch-icon.png")
         # /favicon.svg도 루트에서 200이 되게(assets 복사·asset_ver 해시는 위 루프 그대로)
         svg = STATIC / "favicon.svg"
         if svg.is_file():
