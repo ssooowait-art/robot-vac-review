@@ -17,6 +17,7 @@ import re
 import shutil
 import sys
 import time
+from email.utils import format_datetime
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -608,6 +609,7 @@ class Site:
         self.pages = []  # sitemap 용 경로
         self.page_dates = {}
         self.page_images = {}  # 이미지 사이트맵: 경로 → (og:image 주소, 제목)
+        self.page_descs = {}   # RSS: 경로 → meta description
         self.home = load_json(CONTENT / "home.json")
         self._token_cache = {}
         self.asset_ver = ""
@@ -685,7 +687,7 @@ class Site:
         target = self.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page, encoding="utf-8")
-        self.remember_page(path, title, og_image, updated)
+        self.remember_page(path, title, og_image, updated, description)
 
     def brand_og(self, slug, b):
         """로봇 브랜드: 모델 표 첫 행 사진, 없으면 사진 있는 다음 행, 그래도 없으면 대표 사진."""
@@ -734,13 +736,14 @@ class Site:
                 "logo": {"@type": "ImageObject", "url": self.base + "apple-touch-icon.png",
                          "width": 180, "height": 180}}
 
-    def remember_page(self, path, title, og_image, updated):
-        """sitemap 용: 경로·lastmod·대표 이미지(og:image 와 같은 1200px 주소)·제목(접미어 없는 title)."""
+    def remember_page(self, path, title, og_image, updated, description=""):
+        """sitemap·RSS 용: 경로·lastmod·대표 이미지(og:image 와 같은 1200px 주소)·제목(접미어 없는 title)·설명."""
         if path == "404.html":
             return
         self.pages.append(path)
         self.page_dates[path] = updated
         self.page_images[path] = (self.og_url(og_image), title)
+        self.page_descs[path] = description
 
     def og_tags(self, url):
         """og:image 메타 태그. 쿠팡 CDN 주소를 1200px 경로로(og_url), 크기는 그 경로에서."""
@@ -1551,6 +1554,38 @@ class Site:
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
             'xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
             f"{urls}</urlset>\n", encoding="utf-8")
+        self.build_rss()
+
+    @staticmethod
+    def rfc822(day):
+        """'2026-12-18' → 'Fri, 18 Dec 2026 00:00:00 +0900'"""
+        return format_datetime(datetime.strptime(day, "%Y-%m-%d").replace(tzinfo=KST))
+
+    def build_rss(self):
+        """dist/rss.xml: sitemap 과 같은 페이지를 updated 내림차순(같은 날은 sitemap 순서)으로."""
+        pages = sorted(self.pages, key=lambda p: self.page_dates.get(p, self.cfg["updated"]), reverse=True)
+        items = ""
+        for p in pages:
+            link = self.base + url_of(p)
+            img, title = self.page_images.get(p, ("", ""))
+            ext = urllib.parse.urlparse(img).path.rsplit(".", 1)[-1].lower() if img else ""
+            mime = {"png": "image/png", "webp": "image/webp", "gif": "image/gif", "svg": "image/svg+xml"}.get(ext, "image/jpeg")
+            enclosure = f'<enclosure url="{e(img)}" type="{mime}" length="0"/>' if img else ""
+            items += (f"    <item><title>{e(title)}</title><link>{e(link)}</link>"
+                      f'<guid isPermaLink="true">{e(link)}</guid>'
+                      f"<pubDate>{self.rfc822(self.page_dates.get(p, self.cfg['updated']))}</pubDate>"
+                      f"<description>{e(self.page_descs.get(p, ''))}</description>{enclosure}</item>\n")
+        latest = self.page_dates.get(pages[0], self.cfg["updated"]) if pages else self.cfg["updated"]
+        (self.out / "rss.xml").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">\n  <channel>\n'
+            f"    <title>{e(self.cfg['name'])}</title>\n"
+            f"    <link>{e(self.base)}</link>\n"
+            f"    <description>{e(self.home['description'])}</description>\n"
+            "    <language>ko</language>\n"
+            f"    <lastBuildDate>{self.rfc822(latest)}</lastBuildDate>\n"
+            f'    <atom:link href="{e(self.base)}rss.xml" rel="self" type="application/rss+xml"/>\n'
+            f"{items}  </channel>\n</rss>\n", encoding="utf-8")
 
     def build_pins(self):
         """dist/_pins.json: 로봇·무선 모든 브랜드 모델 표 행의 사진 출처와 상품 스냅샷."""

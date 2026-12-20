@@ -203,7 +203,7 @@ class CategorySite(build.Site):
         target = self.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(page, encoding="utf-8")
-        self.remember_page(path, title, og_image, updated)
+        self.remember_page(path, title, og_image, updated, description)
 
     # ───────────── 모델·사진 ─────────────
 
