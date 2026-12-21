@@ -750,7 +750,8 @@ class Site:
         url = self.og_url(url)
         if not url:
             return ""
-        tags = f'<meta property="og:image" content="{e(url)}">'
+        tags = (f'<meta property="og:image" content="{e(url)}">'
+                f'\n<meta name="twitter:image" content="{e(url)}">')
         size = re.search(r"/(\d+)x(\d+)[a-z]*/", url)
         if size:
             tags += (f'\n<meta property="og:image:width" content="{size.group(1)}">'

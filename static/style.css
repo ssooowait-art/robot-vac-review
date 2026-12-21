@@ -104,6 +104,8 @@ td ul { margin: 0; padding-left: 1.1rem; }
 .progress { position: sticky; top: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-weight: 600; z-index: 1; }
 
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); padding: 1.5rem 0; font-size: 0.9rem; color: var(--muted); }
+.footer-links { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.25rem; }
+.footer-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 @media (min-width: 40rem) {
   h1 { font-size: 1.75rem; }
