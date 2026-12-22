@@ -1521,7 +1521,7 @@ class Site:
         assets.mkdir(parents=True, exist_ok=True)
         digest = hashlib.sha256()
         for f in sorted(STATIC.iterdir()):
-            if f.is_file() and f.name not in ("favicon.ico", "apple-touch-icon.png"):
+            if f.is_file() and f.name not in ("favicon.ico", "apple-touch-icon.png", "site.webmanifest"):
                 shutil.copy2(f, assets / f.name)
                 digest.update(f.read_bytes())
         self.asset_ver = digest.hexdigest()[:8]
@@ -1532,6 +1532,9 @@ class Site:
         touch = STATIC / "apple-touch-icon.png"
         if touch.is_file():
             shutil.copy2(touch, self.out / "apple-touch-icon.png")
+        manifest = STATIC / "site.webmanifest"
+        if manifest.is_file():
+            shutil.copy2(manifest, self.out / "site.webmanifest")
         # /favicon.svg도 루트에서 200이 되게(assets 복사·asset_ver 해시는 위 루프 그대로)
         svg = STATIC / "favicon.svg"
         if svg.is_file():
