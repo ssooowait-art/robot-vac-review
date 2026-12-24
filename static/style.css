@@ -60,6 +60,7 @@ main { padding-top: 1.5rem; padding-bottom: 3rem; }
 h1 { font-size: 1.6rem; line-height: 1.3; margin: 0.5rem 0; }
 h2 { font-size: 1.3rem; line-height: 1.35; margin: 2.5rem 0 0.75rem; }
 h3 { font-size: 1.05rem; line-height: 1.4; margin: 0 0 0.5rem; }
+h1, h2, h3 { text-wrap: balance; }
 p { margin: 0.75rem 0; }
 .updated, .note, .crumb, .price-note { color: var(--muted); font-size: 0.9rem; }
 .crumb a { color: var(--muted); }

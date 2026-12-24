@@ -682,7 +682,7 @@ class Site:
             content=body,
             disclosure=DISCLOSURE,
             jsonld="\n".join(jsonld(x) for x in self.with_article_image(ld_items, og_image)),
-            og_image=self.og_tags(og_image),
+            og_image=self.og_tags(og_image, full_title),
         )
         target = self.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -745,17 +745,22 @@ class Site:
         self.page_images[path] = (self.og_url(og_image), title)
         self.page_descs[path] = description
 
-    def og_tags(self, url):
-        """og:image 메타 태그. 쿠팡 CDN 주소를 1200px 경로로(og_url), 크기는 그 경로에서."""
+    def og_tags(self, url, alt=""):
+        """og:image 메타 태그. 쿠팡 CDN 주소를 1200px 경로로(og_url), 크기는 그 경로에서.
+        alt(페이지 전체 제목)가 있으면 og:image:alt·twitter:image:alt 도 붙인다."""
         url = self.og_url(url)
         if not url:
             return ""
         tags = (f'<meta property="og:image" content="{e(url)}">'
                 f'\n<meta name="twitter:image" content="{e(url)}">')
+        if alt:
+            tags += f'\n<meta name="twitter:image:alt" content="{e(alt)}">'
         size = re.search(r"/(\d+)x(\d+)[a-z]*/", url)
         if size:
             tags += (f'\n<meta property="og:image:width" content="{size.group(1)}">'
                      f'\n<meta property="og:image:height" content="{size.group(2)}">')
+        if alt:
+            tags += f'\n<meta property="og:image:alt" content="{e(alt)}">'
         return tags
 
     def updated_for(self, category):

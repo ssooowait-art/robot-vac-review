@@ -182,9 +182,10 @@ class CategorySite(build.Site):
                     for i, (name, url) in enumerate(breadcrumb)
                 ],
             })
+        full_title = f"{title} | {self.cfg['name']}"
         page = render_template(
             "base.html",
-            title=e(f"{title} | {self.cfg['name']}"),
+            title=e(full_title),
             description=e(description),
             canonical=e(self.base + url_of(path)),
             og_type=og_type,
@@ -198,7 +199,7 @@ class CategorySite(build.Site):
             content=body,
             disclosure=DISCLOSURE,
             jsonld="\n".join(jsonld(x) for x in self.with_article_image(ld_items, og_image)),
-            og_image=self.og_tags(og_image),
+            og_image=self.og_tags(og_image, full_title),
         )
         target = self.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
