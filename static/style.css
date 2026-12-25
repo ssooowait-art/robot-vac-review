@@ -308,3 +308,23 @@ td .evi { font-size: 0.8rem; }
 @media (max-width: 39.99rem) {
   .table-wrap td:empty { display: none; }
 }
+table, th, td, .price, .price-note, .nums, .sample, .rating, .progress { font-variant-numeric: tabular-nums; }
+@media print {
+  :root {
+    --bg: #fff; --surface: #fff; --text: #000; --muted: #333; --line: #999;
+    --accent: #000; --accent-text: #fff; --warn-bg: #fff; --warn-line: #666;
+    --b-review: #000; --b-spec: #333; --b-community: #000; --b-single: #000;
+    --bar5: #444; --bar4: #888; --barlow: #000; --barx: #ddd;
+  }
+  html, body { background: #fff; color: #000; }
+  a { color: #000; text-decoration: underline; }
+  .skip-link, .site-nav, .cat-tabs, .cat-links, .to-top, .check, .btn-plain { display: none !important; }
+  .wrap { max-width: none; padding: 0; }
+  .site-header, .site-footer { background: #fff; }
+  .table-wrap { width: auto; max-width: none; margin: 0; overflow: visible; border-radius: 0; }
+  table { min-width: 0; }
+  .progress { position: static; }
+  thead { display: table-header-group; }
+  tr, .product, .top, .callouts li, .rating, .checklist > li { break-inside: avoid; page-break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+}
