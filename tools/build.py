@@ -998,11 +998,13 @@ class Site:
         return item["productImage"] if item else ""
 
     @staticmethod
-    def img(src, alt, cls, size, lazy=True):
+    def img(src, alt, cls, size, lazy=True, priority=False):
         """사진이 없으면 아무것도 만들지 않는다(플레이스홀더 없음)."""
         if not src:
             return ""
         attrs = ' loading="lazy" decoding="async"' if lazy else ""
+        if priority:
+            attrs += ' fetchpriority="high"'
         return (f'<img class="{cls}" src="{e(src)}" alt="{e(alt)}" width="{size}" height="{size}"'
                 f'{attrs} referrerpolicy="no-referrer">')
 
@@ -1166,7 +1168,7 @@ class Site:
             hero_alt = f'{b["name"]} {label} 제품 사진'
             body += (
                 '<div class="hero-top"><figure class="hero-shot">'
-                f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False)}</a>'
+                f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False, priority=True)}</a>'
                 f'<figcaption><strong>{e(label)}</strong><span>사진: 쿠팡 상품 이미지</span>'
                 '<a href="#products-h">가격은 맨 아래에 있어요</a></figcaption></figure>'
                 f'{self.rating_html(b.get("rating"))}</div>'
@@ -1436,7 +1438,7 @@ class Site:
             hero_alt = f'{b["name"]} {label} 제품 사진'
             body += (
                 '<div class="hero-top"><figure class="hero-shot">'
-                f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False)}</a>'
+                f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False, priority=True)}</a>'
                 f'<figcaption><strong>{e(label)}</strong><span>사진: 쿠팡 상품 이미지</span>'
                 '<a href="#products-h">가격은 맨 아래에 있어요</a></figcaption></figure>'
                 f'{self.stick_rating_html(b)}</div>'

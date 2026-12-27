@@ -382,7 +382,7 @@ class CategorySite(build.Site):
             hero_alt = self.alt(b["name"], label or hub["name"])
             body += (
                 '<div class="hero-top"><figure class="hero-shot">'
-                f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False)}</a>'
+                f'<a href="#products-h">{self.img(url, hero_alt, "hero-img", 240, lazy=False, priority=True)}</a>'
                 f'<figcaption><strong>{e(label or b["name"])}</strong><span>사진: 쿠팡 상품 이미지</span>'
                 '<a href="#products-h">가격은 맨 아래에 있어요</a></figcaption></figure>'
                 f'{self.stick_rating_html(b)}</div>'
