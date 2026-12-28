@@ -1075,10 +1075,10 @@ class Site:
                              '<ol class="summary">' + "".join(f"<li>{e(s)}</li>" for s in c["summary"]) + "</ol>")
 
         shots = ""
-        for b in self.brands:
+        for i, b in enumerate(self.brands):
             url, label = self.hero_pick(b["slug"])
             shot_alt = f'{b["name"]} {label} 제품 사진'
-            box = self.img(url, shot_alt, "shot", 160, lazy=False)
+            box = self.img(url, shot_alt, "shot", 160, lazy=False, priority=(i == 0))
             shots += (
                 f'<li><a href="brands/{b["slug"]}">'
                 + (f'<span class="shot-box">{box}</span>' if box else "")
