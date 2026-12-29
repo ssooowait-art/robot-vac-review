@@ -138,11 +138,12 @@ class CategorySite(build.Site):
             return self.cat_map[category].get("updated", self.cat_cfg["updated"])
         return super().updated_for(category)
 
-    def tabs(self, root, category):
+    def tabs(self, root, category, self_page=False):
         home = root or "./"
+        cur_val = "page" if self_page else "true"
 
         def cur(c):
-            return ' aria-current="true"' if category == c else ""
+            return f' aria-current="{cur_val}"' if category == c else ""
         html = (f'<nav class="cat-tabs" aria-label="카테고리"><a href="{home}"{cur("robot")}>로봇청소기</a>'
                 f'<a href="{root}stick-vac"{cur("stick")}>무선청소기</a>')
         for h in self.cats:
@@ -194,7 +195,7 @@ class CategorySite(build.Site):
             home=root or "./",
             asset_ver=self.asset_ver,
             nav=self.nav(root, path, category),
-            tabs=self.tabs(root, category),
+            tabs=self.tabs(root, category, self_page=(path == f"{hub['slug']}.html")),
             updated=e(updated),
             content=body,
             disclosure=DISCLOSURE,
@@ -307,9 +308,9 @@ class CategorySite(build.Site):
 
     def cat_cards(self, hub, root):
         cards = ""
-        for b in hub["brands"]:
+        for i, b in enumerate(hub["brands"]):
             url, label, _, _ = self.cat_pick(b)
-            box = self.img(url, self.alt(b["name"], label or hub["name"]), "shot", 160)
+            box = self.img(url, self.alt(b["name"], label or hub["name"]), "shot", 160, lazy=(i != 0), priority=(i == 0))
             cards += (
                 f'<li><a href="{root}{hub["slug"]}/brands/{b["slug"]}">'
                 + (f'<span class="shot-box">{box}</span>' if box else "")

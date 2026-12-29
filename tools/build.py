@@ -621,10 +621,11 @@ class Site:
                 return p["productPrice"]
         return None
 
-    def tabs(self, root, category):
+    def tabs(self, root, category, self_page=False):
         home = root or "./"
-        cur_r = ' aria-current="true"' if category == "robot" else ""
-        cur_s = ' aria-current="true"' if category == "stick" else ""
+        cur = "page" if self_page else "true"
+        cur_r = f' aria-current="{cur}"' if category == "robot" else ""
+        cur_s = f' aria-current="{cur}"' if category == "stick" else ""
         return (f'<nav class="cat-tabs" aria-label="카테고리"><a href="{home}"{cur_r}>로봇청소기</a>'
                 f'<a href="{root}stick-vac"{cur_s}>무선청소기</a></nav>')
 
@@ -677,7 +678,7 @@ class Site:
             home=root or "./",
             asset_ver=self.asset_ver,
             nav=self.nav(root, path, category),
-            tabs=self.tabs(root, category),
+            tabs=self.tabs(root, category, self_page=path in ("index.html", "stick-vac.html")),
             updated=e(updated),
             content=body,
             disclosure=DISCLOSURE,
@@ -1358,12 +1359,13 @@ class Site:
             f'<p class="sample">{e(r["note"])}</p></div>'
         )
 
-    def stick_cards(self, root):
+    def stick_cards(self, root, eager_first=False):
         """브랜드 카드(사진 + 불만 키워드)."""
         cards = ""
-        for b in self.stick_brands:
+        for i, b in enumerate(self.stick_brands):
             url, label, _ = self.stick_pick(b)
-            box = self.img(url, f'{b["name"]} {label} 제품 사진', "shot", 160)
+            first = eager_first and i == 0
+            box = self.img(url, f'{b["name"]} {label} 제품 사진', "shot", 160, lazy=not first, priority=first)
             cards += (
                 f'<li><a href="{root}stick-vac/brands/{b["slug"]}">'
                 + (f'<span class="shot-box">{box}</span>' if box else "")
@@ -1377,7 +1379,7 @@ class Site:
         body = '<nav class="crumb" aria-label="위치"><a href="./">홈</a> › 무선청소기</nav>'
         hub_updated = c.get("hub_updated") or self.updated_for("stick")
         body += self.header(c["h1"], c["lead"], hub_updated)
-        body += self.section("card-h", c["cards_title"], self.stick_cards(""))
+        body += self.section("card-h", c["cards_title"], self.stick_cards("", eager_first=True))
 
         picks = [(b, *self.stick_pick(b)) for b in self.stick_brands]
         show_weight = all(m and self.known(m.get("weight")) for _, _, _, m in picks)
