@@ -1003,7 +1003,12 @@ class Site:
         """사진이 없으면 아무것도 만들지 않는다(플레이스홀더 없음)."""
         if not src:
             return ""
-        attrs = ' loading="lazy" decoding="async"' if lazy else ""
+        if lazy:
+            attrs = ' loading="lazy" decoding="async"'
+        elif priority:
+            attrs = ' decoding="sync"'
+        else:
+            attrs = ' decoding="async"'
         if priority:
             attrs += ' fetchpriority="high"'
         return (f'<img class="{cls}" src="{e(src)}" alt="{e(alt)}" width="{size}" height="{size}"'
