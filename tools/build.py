@@ -675,6 +675,7 @@ class Site:
             og_type=og_type,
             site_name=e(self.cfg["name"]),
             root=root,
+            about_current=' aria-current="page"' if path == "about.html" else "",
             home=root or "./",
             asset_ver=self.asset_ver,
             nav=self.nav(root, path, category),
