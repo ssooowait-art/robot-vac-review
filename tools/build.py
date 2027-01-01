@@ -1512,14 +1512,21 @@ class Site:
                         og_image=self.stick_og(b), updated=bu)
 
     def build_404(self):
+        cats = [("", "로봇청소기"), ("stick-vac", "무선청소기"), ("food-waste", "음식물처리기"),
+                ("dishwasher", "식기세척기"), ("dryer", "건조기"), ("clothing-care", "의류관리기"),
+                ("air-purifier", "공기청정기"), ("checklist", "체크리스트")]
+        links = "".join(f'<li><a href="{e(self.base + c)}">{e(n)}</a></li>' for c, n in cats)
         body = ("<h1>이 페이지는 없어요</h1>"
-                f'<p><a href="{e(self.base)}">처음 화면으로 가기</a></p>')
+                f'<p><a href="{e(self.base)}">처음 화면으로 가기</a></p>'
+                "<p>찾으시는 주소가 바뀌었거나 없어졌을 수 있어요. 아래에서 보고 싶은 품목을 골라 보세요.</p>"
+                f'<ul class="cat-links">{links}</ul>')
+        canonical = e(self.base + url_of("404.html"))
         # 404는 어느 경로에서든 열리므로 절대 경로 자산을 쓴다
         page = render_template(
             "base.html",
             title=e(f"이 페이지는 없어요 | {self.cfg['name']}"),
             description="찾으시는 페이지가 없어요.",
-            canonical=e(self.base + url_of("404.html")),
+            canonical=canonical,
             og_type="website",
             site_name=e(self.cfg["name"]),
             root=e(self.base), home=e(self.base), asset_ver=self.asset_ver,
@@ -1528,7 +1535,10 @@ class Site:
             updated=e(self.cfg["updated"]),
             content=body, disclosure=DISCLOSURE, jsonld="",
         ).replace('<meta name="robots" content="index,follow">',
-                  '<meta name="robots" content="noindex">')
+                  '<meta name="robots" content="noindex">'
+        ).replace(f'<link rel="canonical" href="{canonical}">\n', ""
+        ).replace('<meta name="twitter:card" content="summary_large_image">',
+                  '<meta name="twitter:card" content="summary">')
         (self.out / "404.html").write_text(page, encoding="utf-8")
 
     def build_static(self):
