@@ -761,6 +761,10 @@ class Site:
         if size:
             tags += (f'\n<meta property="og:image:width" content="{size.group(1)}">'
                      f'\n<meta property="og:image:height" content="{size.group(2)}">')
+        ext = urllib.parse.urlparse(url).path.rsplit(".", 1)[-1].lower()
+        mime = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp"}.get(ext)
+        if mime:
+            tags += f'\n<meta property="og:image:type" content="{mime}">'
         if alt:
             tags += f'\n<meta property="og:image:alt" content="{e(alt)}">'
         return tags
